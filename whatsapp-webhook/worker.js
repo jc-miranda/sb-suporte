@@ -15,12 +15,20 @@ const SUPPORT_EMAILS = new Set([
   "dominic.suporte@sbidiomas.edu.br",
 ]);
 
+const SEC_HEADERS={"Strict-Transport-Security":"max-age=31536000; includeSubDomains","X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"no-referrer","Cache-Control":"no-store","Content-Security-Policy":"default-src 'none'; frame-ancestors 'none'"};
+const RL=new Map();
+function rateLimited(key,limit,windowMs){const now=Date.now();let a=(RL.get(key)||[]).filter(t=>now-t<windowMs);a.push(now);RL.set(key,a);if(RL.size>5000)RL.clear();return a.length>limit}
+function sec(res){const h=new Headers(res.headers);for(const[k,v]of Object.entries(SEC_HEADERS))h.set(k,v);return new Response(res.body,{status:res.status,headers:h})}
+async function readJsonLimited(request,max){const len=Number(request.headers.get("content-length")||0);if(len>max)throw new Error("too_large");const t=await request.text();if(t.length>max)throw new Error("too_large");return JSON.parse(t)}
+async function validMetaSignature(request,env,raw){if(!env.META_APP_SECRET)return true;const sig=request.headers.get("x-hub-signature-256")||"";if(!sig.startsWith("sha256="))return false;const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.META_APP_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(raw));const hex=[...new Uint8Array(mac)].map(b=>b.toString(16).padStart(2,"0")).join("");const exp="sha256="+hex;if(exp.length!==sig.length)return false;let d=0;for(let i=0;i<exp.length;i++)d|=exp.charCodeAt(i)^sig.charCodeAt(i);return d===0}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const ip=request.headers.get("cf-connecting-ip")||"unknown";
+    if(rateLimited("ip:"+ip,120,60000))return sec(new Response("Too Many Requests",{status:429,headers:{"Retry-After":"60"}}));
 
     if (url.pathname === "/send") {
-      return handleSend(request, env);
+      return sec(await handleSend(request, env));
     }
 
     if (request.method === "GET") {
@@ -28,20 +36,23 @@ export default {
       const token = url.searchParams.get("hub.verify_token");
       const challenge = url.searchParams.get("hub.challenge");
       if (mode === "subscribe" && token && token === env.VERIFY_TOKEN && challenge) {
-        return new Response(challenge, { status: 200, headers: { "content-type": "text/plain" } });
+        return sec(new Response(challenge, { status: 200, headers: { "content-type": "text/plain" } }));
       }
-      return new Response("Forbidden", { status: 403 });
+      return sec(new Response("Forbidden", { status: 403 }));
     }
 
     if (request.method !== "POST") {
-      return new Response("Method Not Allowed", { status: 405 });
+      return sec(new Response("Method Not Allowed", { status: 405 }));
     }
 
     let payload;
     try {
-      payload = await request.json();
+      const raw=await request.text();
+      if(raw.length>262144)return sec(new Response("Payload Too Large",{status:413}));
+      if(!(await validMetaSignature(request,env,raw)))return sec(new Response("Forbidden",{status:403}));
+      payload=JSON.parse(raw);
     } catch {
-      return new Response("Bad Request", { status: 400 });
+      return sec(new Response("Bad Request", { status: 400 }));
     }
 
     const rows = [];
@@ -68,7 +79,7 @@ export default {
     for (const row of rows) {
       // RPC security definer: insere ignorando duplicata pelo id da mensagem
       // (insert direto com on_conflict esbarra na RLS de leitura).
-      const res = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/insert_whatsapp_ticket", {
+      const res = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/insert_whatsapp_ticket_v2", {
         method: "POST",
         headers: {
           apikey: env.SUPABASE_PUBLISHABLE_KEY,
@@ -76,7 +87,7 @@ export default {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          p_name: row.name,
+          p_secret: env.WORKER_RPC_SECRET || "", p_name: row.name,
           p_contact: row.contact,
           p_message: row.message,
           p_whatsapp_message_id: row.whatsapp_message_id,
@@ -93,7 +104,7 @@ export default {
       }
     }
 
-    return new Response("EVENT_RECEIVED", { status: 200 });
+    return sec(new Response("EVENT_RECEIVED", { status: 200 }));
   },
 };
 
@@ -145,6 +156,8 @@ async function handleSend(request, env) {
   if (request.method !== "POST") {
     return jsonResponse(request, 405, { ok: false, error: "Método não permitido. Use POST." });
   }
+  const origin=request.headers.get("Origin")||"";
+  if(origin && !ALLOWED_ORIGINS.has(origin))return jsonResponse(request,403,{ok:false,error:"Origem não permitida."});
 
   const auth = request.headers.get("Authorization") || "";
   const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
@@ -173,9 +186,10 @@ async function handleSend(request, env) {
     return jsonResponse(request, 403, { ok: false, error: "Esta conta não tem permissão para atender pelo SB Suporte." });
   }
 
+  if(rateLimited("send:"+String(user.id||user.email||""),30,60000))return jsonResponse(request,429,{ok:false,error:"Muitas mensagens seguidas. Aguarde um minuto."});
   let body;
   try {
-    body = await request.json();
+    body = await readJsonLimited(request,16384);
   } catch {
     return jsonResponse(request, 400, { ok: false, error: "Pedido inválido." });
   }
@@ -364,7 +378,7 @@ async function botRpc(env, fn, body) {
       Authorization: "Bearer " + env.SUPABASE_PUBLISHABLE_KEY,
       "content-type": "application/json",
     },
-    body: JSON.stringify(body),
+    body: JSON.stringify({p_secret: env.WORKER_RPC_SECRET || "", ...body}),
   });
   if (!res.ok) throw new Error(fn + " " + res.status + " " + (await res.text()).slice(0, 200));
   const txt = await res.text();
@@ -474,13 +488,13 @@ function botDecide(ctx, row) {
 async function handleBot(row, env) {
   const contact = String(row.contact || "").replace(/\D/g, "");
   if (contact.length < 10) return;
-  const ctx = await botRpc(env, "whatsapp_bot_context", { p_contact: contact });
+  const ctx = await botRpc(env, "whatsapp_bot_context_v2", { p_contact: contact });
   if (!ctx) return;
   if (row.whatsapp_message_id && ctx.last_message_id === row.whatsapp_message_id) return; // duplicata
   const text = String(row.message || "").trim();
   // Nota da pesquisa de satisfação (número e/ou palavra): quem trata é insert_whatsapp_ticket; robô só encerra o estado.
   if (ctx.awaiting_rating && parseRatingAnswer(text)) {
-    await botRpc(env, "whatsapp_bot_save", {
+    await botRpc(env, "whatsapp_bot_save_v2", {
       p_contact: contact, p_name: row.name, p_step: "done", p_topic: ctx.topic,
       p_summary: ctx.summary, p_paused: false, p_last_message_id: row.whatsapp_message_id,
       p_bot_message: null, p_bot_wa_id: null, p_transfer: false, p_resolve: false, p_summary_row: null,
@@ -507,7 +521,7 @@ async function handleBot(row, env) {
   const recorded = d.reply
     ? (sent ? d.reply : d.reply + "\n[Robô SB: mensagem não enviada — token do WhatsApp pendente]")
     : null;
-  await botRpc(env, "whatsapp_bot_save", {
+  await botRpc(env, "whatsapp_bot_save_v2", {
     p_contact: contact, p_name: row.name, p_step: d.step, p_topic: d.topic || null,
     p_summary: d.summary || null, p_paused: !!d.paused, p_last_message_id: row.whatsapp_message_id,
     p_bot_message: recorded, p_bot_wa_id: waId,

@@ -1,0 +1,10 @@
+.env
+.env.*
+*.pem
+*.key
+*secret*
+*token*.txt
+verify-token.txt
+vapid_private.pem
+backups/
+__pycache__/
