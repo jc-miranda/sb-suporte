@@ -652,7 +652,6 @@
   .clientPanel h3{margin:0;font-size:1.05rem;color:#17132a}
   .clientPanel .cpHead{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;margin-bottom:6px}
   .clientPanel .cpHead .avatar{width:64px;height:64px;font-size:1.25rem}
-  .clientPanel #cpMeta{text-align:center}
   .clientPanel .cpSub{color:var(--app-muted);font-size:.88rem;line-height:1.5;word-break:break-word}
   .clientPanel section{border-top:1px solid var(--app-line);padding:14px 0}
   .clientPanel h4{margin:0 0 10px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--app-violet-2)}
@@ -1192,13 +1191,14 @@
       </div>
       <div class="mField" style="margin-top:15px">
         <label for="perfilSenha">Nova senha</label>
-        <input id="perfilSenha" type="password" autocomplete="new-password" placeholder="Deixe em branco para manter a atual" />
-        <div class="mHint">Mínimo de 8 caracteres. Preencha só se quiser trocar a senha.</div>
+        <input id="perfilSenha" type="password" autocomplete="new-password" minlength="10" placeholder="Deixe em branco para manter a atual" />
+        <div class="mHint">Mínimo de 10 caracteres. Preencha só se quiser trocar a senha.</div>
       </div>
       <div class="mField">
         <label for="perfilSenha2">Confirmar nova senha</label>
-        <input id="perfilSenha2" type="password" autocomplete="new-password" placeholder="Repita a nova senha" />
+        <input id="perfilSenha2" type="password" autocomplete="new-password" minlength="10" placeholder="Repita a nova senha" />
       </div>
+      <div id="perfilSaveError" class="menuError hidden" role="alert"></div>
       <div class="menuActions">
         <button class="btn" type="button" data-menu-close>Cancelar</button>
         <button class="btn solid" id="perfilSave" type="submit">SALVAR</button>
@@ -1358,7 +1358,6 @@
     <aside class="clientPanel" id="clientPanel" aria-label="Painel do cliente">
       <button class="cpClose" id="clientPanelClose" type="button" aria-label="Fechar painel do cliente">✕</button>
       <div class="cpHead"><div class="avatar" id="cpAvatar">?</div><div><h3 id="cpName">Cliente</h3><div class="cpSub" id="cpSub"></div></div></div>
-      <div class="cpSub" id="cpMeta"></div>
       <section id="cpEnrollSection" class="hidden"><h4>Dados do cadastro</h4><div id="cpEnroll"></div><div class="cpRow" id="cpEnrollActions"></div></section>
       <section><h4>Buscar na conversa</h4><input id="cpSearch" type="search" placeholder="Buscar nas mensagens…" aria-label="Buscar na conversa pelo painel" /></section>
       <section><h4>Mídias e arquivos</h4><div class="cpMedia" id="cpMedia">Nenhuma mídia ou arquivo nesta conversa.</div></section>
@@ -2171,6 +2170,14 @@
   });
 
   /* Meu Perfil: nome + troca de senha na conta */
+  function profileError(msg, focusId){
+    panelError("perfilError", msg);
+    panelError("perfilSaveError", msg);
+    if (!msg) return;
+    var box = $("perfilSaveError");
+    box.scrollIntoView({behavior:"smooth", block:"center"});
+    if (focusId && $(focusId)) setTimeout(function(){ $(focusId).focus(); }, 250);
+  }
   $("panelPerfil").addEventListener("submit", function(ev){
     ev.preventDefault();
     if (!me) return;
@@ -2179,15 +2186,15 @@
     var name = (firstName + " " + lastName).trim();
     var personalEmail = $("perfilEmail").value.trim().toLowerCase();
     var pw = $("perfilSenha").value, pw2 = $("perfilSenha2").value;
-    if (!firstName){ panelError("perfilError", "Digite seu nome."); return; }
+    if (!firstName){ profileError("Digite seu nome.", "perfilNome"); return; }
     if (personalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalEmail)){
-      panelError("perfilError", "Confira o e-mail pessoal."); return;
+      profileError("Confira o e-mail pessoal.", "perfilEmail"); return;
     }
     if (pw || pw2){
-      if (pw.length < 8){ panelError("perfilError", "A nova senha precisa ter pelo menos 8 caracteres."); return; }
-      if (pw !== pw2){ panelError("perfilError", "As senhas não conferem. Digite a mesma senha nos dois campos."); return; }
+      if (pw.length < 10){ profileError("A nova senha precisa ter pelo menos 10 caracteres.", "perfilSenha"); return; }
+      if (pw !== pw2){ profileError("As senhas não conferem. Digite a mesma senha nos dois campos.", "perfilSenha2"); return; }
     }
-    panelError("perfilError", "");
+    profileError("");
     var btn = $("perfilSave");
     btn.disabled = true; btn.textContent = "Salvando…";
     lockMinutes = parseInt($("perfilBloqueio").value, 10) || 0;
@@ -2208,9 +2215,21 @@
       if (loaded) render();
     }).catch(function(err){
       var m = String(err && err.message || "");
-      panelError("perfilError", /password/i.test(m)
-        ? "Essa senha não foi aceita. Use uma senha mais forte, com letras e números."
-        : "Não consegui salvar agora. Confira a conexão e tente de novo.");
+      var code = String(err && err.code || "");
+      if (/weak_password|at least|password.*(short|length|characters)/i.test(code + " " + m))
+        profileError("Essa senha não foi aceita. Use pelo menos 10 caracteres, com letras e números.", "perfilSenha");
+      else if (/same_password|different from the old/i.test(code + " " + m))
+        profileError("A nova senha precisa ser diferente da senha atual.", "perfilSenha");
+      else if (/reauthentication|nonce/i.test(code + " " + m))
+        profileError("Por segurança, saia da conta, entre de novo e tente trocar a senha.");
+      else if (/captcha/i.test(code + " " + m))
+        profileError("A verificação de segurança não passou. Aguarde um instante e tente de novo.");
+      else if (/session|jwt|token|unauthorized|not authenticated/i.test(code + " " + m))
+        profileError("Sua sessão expirou. Saia da conta, entre de novo e tente salvar.");
+      else if (/password/i.test(m))
+        profileError("Essa senha não foi aceita. Use pelo menos 10 caracteres, com letras e números.", "perfilSenha");
+      else
+        profileError("Não consegui salvar agora. Confira a conexão e tente de novo.");
     }).then(function(){
       btn.disabled = false; btn.textContent = "SALVAR";
     });
@@ -2878,11 +2897,7 @@
     $("cpAvatar").className = "avatar " + avatarColor(chatName);
     $("cpName").textContent = chatName;
     $("cpSub").textContent = (chatPhone ? phoneLabel(chatPhone) + " · WhatsApp" : "Cadastro de matrícula");
-    var open = rows.filter(function(r){ return ticketStatusKey(r.status)==="em_atendimento"; })[0];
-    var assignee = open && open.assignee ? open.assignee : "";
     var enroll = currentEnrollment();
-    var proto = chatMeta && chatMeta.protocol_code ? chatMeta.protocol_code : protocolOf(enroll ? enroll.id : (rows.length ? rows[0].id : ""));
-    $("cpMeta").textContent = "Protocolo " + proto + (assignee ? " · Responsável: " + assignee : " · Aguardando atendimento");
     var enrollSection = $("cpEnrollSection");
     if (enrollSection){
       enrollSection.classList.toggle("hidden", !enroll);
