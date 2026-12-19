@@ -609,15 +609,15 @@
     background:#ffffff;border:1.5px dashed #d6dae6;border-radius:16px;
     padding:46px 24px;text-align:center;color:#6b7280;
   }
-  .empty{position:relative;overflow:hidden;min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:42px 24px}
-.emptyBubble{position:relative;background:#ede9fe;border-radius:24px;padding:30px 58px;margin:0 auto 54px;transform:translateX(-28px)}
-.emptyBubble:after{content:"";position:absolute;right:34px;bottom:-18px;border:10px solid transparent;border-top:18px solid #ede9fe;border-right:0;transform:rotate(18deg)}
-.emptyBubble i{display:inline-block;width:18px;height:18px;border-radius:50%;background:#a78bfa;margin:0 13px}
-.emptyHyena{position:absolute;right:-92px;top:34%;width:210px;height:210px;object-fit:contain;transform:rotate(-14deg);pointer-events:none}
-.empty h3,.empty p{position:relative;z-index:1;max-width:520px}
-@media(max-width:640px){.empty{min-height:430px;padding:48px 20px}.emptyBubble{padding:28px 42px;transform:translateX(-42px)}.emptyHyena{right:-104px;top:36%;width:220px;height:220px}}
-  .empty h3{margin:0 0 6px;color:#17132a;font-size:1.15rem}
-  .empty p{margin:0;line-height:1.55}
+  .empty{position:relative;overflow:hidden;min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:38px 24px 54px}
+.emptyBubble{position:relative;z-index:1;background:#ede9fe;border-radius:20px;padding:20px 34px;margin:0 auto 30px;transform:translateX(-18px)}
+.emptyBubble:after{content:"";position:absolute;right:26px;bottom:-13px;border:8px solid transparent;border-top:14px solid #ede9fe;border-right:0;transform:rotate(18deg)}
+.emptyBubble i{display:inline-block;width:13px;height:13px;border-radius:50%;background:#a78bfa;margin:0 9px}
+.emptyHyena{position:absolute;z-index:0;right:-34px;bottom:-18px;width:112px;height:112px;object-fit:contain;transform:rotate(-12deg);pointer-events:none}
+.empty h3,.empty p{position:relative;z-index:1;max-width:min(520px,82%)}
+@media(max-width:640px){.empty{min-height:380px;padding:40px 18px 58px}.emptyBubble{padding:18px 30px;margin-bottom:28px;transform:translateX(-24px)}.emptyBubble i{width:12px;height:12px;margin:0 8px}.emptyHyena{right:-30px;bottom:-14px;width:104px;height:104px}.empty h3,.empty p{max-width:84%}}
+  .empty h3{margin:0 0 6px;color:#17132a;font-size:1.2rem}
+  .empty p{margin:0;line-height:1.5;font-size:.95rem}
   .errorBox{border-color:#f9a8d4;color:#be185d;background:#fff1f7;margin-bottom:14px}
 
   .toast{
@@ -2299,7 +2299,7 @@
       return emptyState("Nenhum atendimento seu por aqui", "Assuma um chamado na fila e ele aparece nesta tela, com você como responsável.");
     if (filter === "finalizadas") return emptyState("Nada finalizado ainda", "Quando um atendimento for finalizado, ele fica guardado nesta lista.");
     if (filter === "em_atendimento") return emptyState("Ninguém em atendimento", "Assuma um item da fila para ele entrar aqui.");
-    return emptyState("Fila zerada!", "Nada esperando atendimento. Quando chegar cadastro ou chamado novo, aparece aqui na hora — com alerta sonoro.");
+    return emptyState("Tudo atendindo", "Nenhuma conversa esperando por aqui.");
   }
 
   function avatarColor(name){
