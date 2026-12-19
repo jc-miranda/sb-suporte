@@ -621,7 +621,7 @@
   .attachOption:hover,.attachOption:focus-visible{background:#f5f3ff;outline:2px solid var(--app-violet);outline-offset:-2px}
   .attachOption small{display:block;color:#6b7280;font-size:.78rem;font-weight:650;margin-top:1px}
   .attachIcon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:1.2rem;color:#fff}
-  .attachIcon.doc{background:#7c3aed}.attachIcon.media{background:#db2777}.attachIcon.camera{background:#dc2626}
+  .attachIcon.doc{background:#7c3aed}.attachIcon.media{background:#db2777}
   @media(max-width:640px){.chatComposer{gap:8px;padding:10px}.chatComposer textarea{height:48px;min-height:48px;padding:13px 14px}.attachBtn{width:48px;min-height:48px}.chatComposer .btn{min-width:82px;min-height:48px;padding:0 16px}}
   .mediaBox{margin:4px 0 6px;max-width:min(340px,78vw)}
   .mediaBox img,.mediaBox video{max-width:100%;border-radius:12px;display:block}
@@ -1343,12 +1343,10 @@
         <span class="attachMenu hidden" id="chatAttachMenu" role="menu" aria-label="Anexar">
           <button class="attachOption" type="button" role="menuitem" data-attach-input="chatDocInput"><span class="attachIcon doc">📄</span><span>Documento<small>PDF, Word, planilha, texto ou ZIP</small></span></button>
           <button class="attachOption" type="button" role="menuitem" data-attach-input="chatMediaInput"><span class="attachIcon media">🖼️</span><span>Fotos e vídeos<small>Imagem ou vídeo da galeria</small></span></button>
-          <button class="attachOption" type="button" role="menuitem" data-attach-input="chatCameraInput"><span class="attachIcon camera">📷</span><span>Câmera<small>Tirar foto ou gravar vídeo</small></span></button>
         </span>
       </span>
       <input id="chatDocInput" type="file" class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" aria-label="Escolher documento" />
       <input id="chatMediaInput" type="file" class="hidden" accept="image/*,video/*" aria-label="Escolher foto ou vídeo" />
-      <input id="chatCameraInput" type="file" class="hidden" accept="image/*,video/*" capture="environment" aria-label="Usar câmera" />
       <textarea id="chatInput" rows="1" maxlength="4096" placeholder="Escreva sua resposta…" aria-label="Mensagem para enviar no WhatsApp"></textarea>
       <button class="btn solid" id="chatSend" type="submit">Enviar</button>
     </form>
@@ -3549,7 +3547,7 @@
     if (!$("chatAttachMenu").classList.contains("hidden") && !ev.target.closest(".attachWrap")) closeAttachMenu();
   });
   document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") closeAttachMenu(); });
-  ["chatDocInput", "chatMediaInput", "chatCameraInput"].forEach(function(id){
+  ["chatDocInput", "chatMediaInput"].forEach(function(id){
     $(id).addEventListener("change", function(){
       if (this.files && this.files[0]) sendAttachment(this.files[0]);
       this.value = "";
