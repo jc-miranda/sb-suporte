@@ -510,8 +510,9 @@
   .chatCard{
     width:100%;height:100%;
     background:#ffffff;color:#1e1b2e;border-radius:0;overflow:hidden;
-    display:flex;flex-direction:column;position:relative;
+    display:flex;flex-direction:row;position:relative;
   }
+  .chatMain{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;background:#ffffff}
   .chatBack{
     display:inline-flex;align-items:center;gap:7px;cursor:pointer;flex:none;
     background:#f5f3ff;border:1.5px solid #ddd6fe;color:var(--app-violet-2);
@@ -551,7 +552,7 @@
   .chatCloseX:hover{background:#ede9fe;color:var(--app-violet-2)}
   .chatCloseX svg{width:19px;height:19px}
   .chatHistory{
-    flex:1;overflow-y:auto;padding:18px;background:#f4f1fa;
+    flex:1;overflow-y:auto;padding:18px;background:#f5f4f9;
     display:flex;flex-direction:column;gap:9px;
   }
   .bubbleRow{display:flex;flex-direction:column;align-items:flex-start}
@@ -585,12 +586,12 @@
     line-height:1.5;font-size:.96rem;word-break:break-word;white-space:pre-wrap;
     box-shadow:0 1px 4px rgba(30,27,46,.08);
   }
-  .bubbleRow.in .bubble{background:#ffffff;color:#1e1b2e;border-bottom-left-radius:5px}
+  .bubbleRow.in .bubble{background:#ffffff;color:#1e1b2e;border:1px solid var(--app-line);border-bottom-left-radius:5px}
   .bubbleRow.out .bubble{background:linear-gradient(135deg,#8b5cf6,var(--app-violet-2));color:#ffffff;border-bottom-right-radius:5px}
   .bubble .bMeta{display:block;margin-top:4px;font-size:.72rem;font-weight:600;opacity:.75;text-align:right}
   .chatEmpty{margin:auto;text-align:center;color:var(--app-muted);line-height:1.6;max-width:340px}
   .chatActions{
-    flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 0;background:#ffffff;
+    flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;background:#ffffff;border-top:1px solid var(--app-line);
   }
   .chatActions:empty{display:none}
   .chatActions .btn{padding:8px 14px;font-size:.86rem}
@@ -600,7 +601,7 @@
   }
   .chatComposer{
     flex:none;display:flex;gap:10px;align-items:flex-end;padding:14px 16px;
-    border-top:1px solid var(--app-line);background:#ffffff;
+    border-top:1px solid var(--app-line);background:#fbfaff;
   }
   .chatComposer textarea{
     flex:1;min-width:0;resize:none;max-height:130px;padding:12px 14px;
@@ -610,7 +611,7 @@
   .chatComposer textarea::placeholder{color:#9ca3af}
   .chatComposer textarea:focus{border-color:var(--app-violet);box-shadow:0 0 0 3px rgba(124,58,237,.16)}
   .chatComposer .btn{flex:none;justify-content:center;padding:12px 20px;border-radius:14px}
-  .attachBtn{flex:none;width:48px;height:48px;border-radius:14px;border:1.5px solid var(--app-line);background:#f5f3ff;font-size:1.25rem;cursor:pointer}
+  .attachBtn{flex:none;width:48px;height:48px;border-radius:14px;border:1.5px solid #ddd6fe;background:#ffffff;color:var(--app-violet-2);font-size:1.35rem;font-weight:800;cursor:pointer}
   .attachBtn:hover{background:#ede9fe}
   .attachWrap{position:relative;flex:none}
   .attachMenu{position:absolute;left:0;bottom:calc(100% + 10px);z-index:85;width:min(272px,calc(100vw - 32px));padding:8px;border:1px solid var(--app-line);border-radius:20px;background:#ffffff;color:#1e1b2e;box-shadow:0 20px 44px rgba(30,27,46,.28)}
@@ -642,13 +643,16 @@
   .chatMenu button.danger{color:#dc2626}
   .chatMenu .transferList{border-top:1px solid var(--app-line);margin-top:6px;padding-top:6px;max-height:220px;overflow:auto}
   .chatMenu .transferList .tHead{font-size:.75rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--app-muted);padding:6px 12px}
-  .clientPanel{position:absolute;top:0;right:0;bottom:0;width:min(350px,94vw);background:#fff;border-left:1px solid var(--app-line);box-shadow:-16px 0 38px rgba(30,27,46,.16);z-index:70;overflow-y:auto;padding:18px}
+  .clientPanel{position:relative;flex:none;width:clamp(300px,24vw,360px);height:100%;box-sizing:border-box;background:#fbfaff;border-left:1px solid #e6e1f5;overflow-y:auto;padding:20px 18px}
   .clientPanel h3{margin:0;font-size:1.05rem;color:#17132a}
-  .clientPanel .cpHead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+  .clientPanel .cpHead{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;margin-bottom:6px}
+  .clientPanel .cpHead .avatar{width:64px;height:64px;font-size:1.25rem}
+  .clientPanel #cpMeta{text-align:center}
   .clientPanel .cpSub{color:var(--app-muted);font-size:.88rem;line-height:1.5;word-break:break-word}
   .clientPanel section{border-top:1px solid var(--app-line);padding:14px 0}
-  .clientPanel h4{margin:0 0 9px;font-size:.82rem;letter-spacing:.05em;text-transform:uppercase;color:#4b4560}
-  .clientPanel input,.clientPanel textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--app-line);border-radius:11px;font:inherit;outline:none}
+  .clientPanel h4{margin:0 0 10px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:var(--app-violet-2)}
+  .clientPanel input,.clientPanel textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #ddd6fe;border-radius:11px;background:#ffffff;color:#1e1b2e;font:inherit;outline:none}
+  .clientPanel input::placeholder,.clientPanel textarea::placeholder{color:#8b86a3}
   .clientPanel input:focus,.clientPanel textarea:focus{border-color:var(--app-violet);box-shadow:0 0 0 3px rgba(124,58,237,.16)}
   .tagChip{display:inline-flex;gap:6px;align-items:center;background:#ede9fe;color:var(--app-violet-2);font-weight:800;font-size:.82rem;border-radius:999px;padding:5px 6px 5px 11px;margin:0 6px 7px 0}
   .tagChip button{border:0;background:#fff;color:var(--app-violet-2);border-radius:50%;width:20px;height:20px;cursor:pointer;font-weight:900;line-height:1}
@@ -656,12 +660,18 @@
   .cpNote{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;margin-bottom:8px;line-height:1.45;font-size:.92rem;white-space:pre-wrap;word-break:break-word}
   .cpNote small{display:block;color:#92400e;font-weight:700;margin-bottom:3px}
   .cpMedia{font-size:.9rem;line-height:1.6;color:#4b4560;word-break:break-word}
-  .cpEnrollGrid{border:1px solid var(--app-line);border-radius:14px;overflow:hidden}
+  .cpEnrollGrid{border:1px solid #e6e1f5;border-radius:14px;overflow:hidden;background:#ffffff}
+  .cpEnrollRow:nth-child(even){background:#f5f3ff}
   .cpEnrollRow{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;font-size:.9rem}
   .cpEnrollRow+.cpEnrollRow{border-top:1px solid var(--app-line)}
   .cpEnrollRow .k{color:var(--app-muted);font-weight:700;flex:none}
   .cpEnrollRow .v{font-weight:800;text-align:right;word-break:break-word}
-  .cpClose{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:50%;background:#f3f4f6;color:#6b7280;cursor:pointer;font-weight:900}
+  .cpClose{display:none;position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:50%;background:#f3f4f6;color:#6b7280;cursor:pointer;font-weight:900}
+  @media (max-width:980px){
+    .clientPanel{position:absolute;top:0;right:0;bottom:0;width:min(350px,94vw);z-index:70;box-shadow:-16px 0 38px rgba(30,27,46,.18)}
+    .clientPanel.hidden{display:none}
+    .cpClose{display:block}
+  }
   @media (max-width:760px){
     .chatOverlay{inset:0;z-index:95}
     .chatCard{width:100%;height:100dvh;border-radius:0}
@@ -1272,6 +1282,7 @@
 <!-- ===== ATENDIMENTO WHATSAPP (dentro do SB Suporte) ===== -->
 <div id="chatOverlay" class="chatOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="chatWhoName">
   <div class="chatCard">
+   <div class="chatMain">
     <div class="chatHead">
       <button class="chatBack" id="chatBack" type="button" aria-label="Voltar para a lista de conversas">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 5.5 8 12 14.5 18.5"/></svg>
@@ -1339,7 +1350,8 @@
       <textarea id="chatInput" rows="2" maxlength="4096" placeholder="Escreva sua resposta…" aria-label="Mensagem para enviar no WhatsApp"></textarea>
       <button class="btn solid" id="chatSend" type="submit">Enviar</button>
     </form>
-    <aside class="clientPanel hidden" id="clientPanel" aria-label="Painel do cliente">
+   </div>
+    <aside class="clientPanel" id="clientPanel" aria-label="Painel do cliente">
       <button class="cpClose" id="clientPanelClose" type="button" aria-label="Fechar painel do cliente">✕</button>
       <div class="cpHead"><div class="avatar" id="cpAvatar">?</div><div><h3 id="cpName">Cliente</h3><div class="cpSub" id="cpSub"></div></div></div>
       <div class="cpSub" id="cpMeta"></div>
@@ -3389,7 +3401,7 @@
     btn.addEventListener("click", function(){
       var act = btn.getAttribute("data-menu-act");
       ensureAudio();
-      if (act === "panel"){ toggleChatMenu(false); $("clientPanel").classList.remove("hidden"); renderClientPanel(); }
+      if (act === "panel"){ toggleChatMenu(false); $("clientPanel").classList.toggle("hidden"); renderClientPanel(); }
       else if (act === "transfer"){
         var box = $("transferList");
         box.classList.remove("hidden");
@@ -3416,6 +3428,7 @@
     });
   });
   $("clientPanelClose").addEventListener("click", function(){ $("clientPanel").classList.add("hidden"); });
+  window.addEventListener("resize", function(){ if (window.innerWidth > 980 && (chatPhone || chatEnrollId)) $("clientPanel").classList.remove("hidden"); });
   $("cpSearch").addEventListener("input", function(){
     chatSearch = this.value; $("chatSearchInput").value = this.value; renderChat(true);
   });
@@ -3459,7 +3472,8 @@
     av.className = "avatar " + avatarColor(chatName);
     $("chatOverlay").classList.remove("hidden");
     toggleChatMenu(false);
-    $("clientPanel").classList.toggle("hidden", !(chatEnrollId && window.innerWidth > 760));
+    $("clientPanel").classList.toggle("hidden", window.innerWidth <= 980);
+    renderClientPanel();
     renderChat(false);
     loadChatMeta();
     setTimeout(function(){ $("chatInput").focus(); }, 60);
