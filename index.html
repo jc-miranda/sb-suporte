@@ -2409,15 +2409,20 @@
     if (num && word && num !== word) return null;
     return num || word;
   }
+  function truncPreview(text){
+    var s = String(text||"").replace(/\s+/g," ").trim();
+    return s.length > 80 ? s.slice(0,77).trimEnd() + "…" : s;
+  }
   function enrollItem(e){
     var done = enrollAttended(e);
-    var place = [e.city, e.state].filter(Boolean).join(" / ");
-    var preview = "Pedido de matrícula" +
-      (e.language ? " de " + e.language : "") +
-      (e.level ? " · nível " + e.level : "") +
-      (place ? " · " + place : "") +
-      (e.best_time ? " · melhor horário: " + e.best_time : "") +
-      (e.whatsapp ? " · WhatsApp " + phoneLabel(e.whatsapp) : "");
+    var phone = digitsOf(e.whatsapp);
+    var latest = tickets.filter(function(t){
+      return isWhatsAppTicket(t) && !isEventRow(t) && digitsOf(t.contact) === phone;
+    }).sort(function(a,b){ return new Date(b.created_at) - new Date(a.created_at); })[0];
+    var preview = latest && latest.message
+      ? (latest.direction === "out" ? "Você: " : "") + latest.message
+      : "Pedido de matrícula" + (e.language ? " de " + e.language : "");
+    preview = truncPreview(preview);
     return {kind:"cadastro", id:e.id, name:e.name||"Sem nome", created_at:e.created_at,
       cat: done ? "finalizada" : "aguardando", assignee:null, preview:preview, raw:e,
       searchText:[e.name, protocolOf(e.id), e.language, e.level, e.city, e.state, e.whatsapp, "cadastro matrícula"].join(" ")};
@@ -2427,6 +2432,7 @@
     var preview = t.message || ("Chamado" + (t.category ? " de " + t.category : "") +
       (t.role ? " · " + t.role : "") + (t.contact ? " · " + t.contact : ""));
     if (t.direction === "out") preview = "Você: " + preview;
+    preview = truncPreview(preview);
     return {kind:"chamado", id:t.id, name:t.name||"Sem nome", created_at:t.created_at,
       cat: k==="novo" ? "aguardando" : (k==="em_atendimento" ? "em_atendimento" : "finalizada"),
       assignee:t.assignee||null, preview:preview, raw:t, unread:(k==="novo" && t.direction!=="out" && !t.audited) ? 1 : 0,
@@ -2470,7 +2476,7 @@
       it.wasFinished = wasFinished;
       it.unread = rows.filter(function(r){ return r.direction !== "out" && ticketStatusKey(r.status)==="novo" && !r.audited && !r.bot_handled; }).length;
       if (latest.rating && latest.direction !== "out" && parseRatingAnswer(latest.message) === latest.rating)
-        it.preview = "Pesquisa de satisfação respondida: " + ratingLabel(latest.rating);
+        it.preview = truncPreview("Pesquisa de satisfação respondida: " + ratingLabel(latest.rating));
       it.raw = latest;
       it.searchText = byPhone[phone].map(function(r){
         return [r.name, r.contact, r.message, r.assignee, r.quoted_text].join(" ");
