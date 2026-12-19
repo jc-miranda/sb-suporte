@@ -440,7 +440,10 @@
   .quickBtn:hover{border-color:var(--app-violet);color:var(--app-violet-2)}
   .quickBtn svg{width:18px;height:18px;flex:none;color:var(--app-violet)}
   .quickBtn.sair{color:#dc2626}.quickBtn.sair svg{color:#dc2626}
-  .mField select{width:100%;padding:12px 14px;border:1.5px solid var(--app-line);border-radius:12px;background:#fff;font-size:.96rem}
+  select{color:#1e1b2e;background-color:#ffffff;color-scheme:light}
+  select option{color:#1e1b2e;background-color:#ffffff}
+  select option:checked{color:#3b1470;background-color:#ede9fe}
+  .mField select{width:100%;padding:12px 14px;border:1.5px solid var(--app-line);border-radius:12px;background:#ffffff;color:#1e1b2e;color-scheme:light;font-size:.96rem}
   .mField input[disabled]{background:#f3f4f6;color:#9ca3af}
   .teamRow{display:flex;align-items:center;gap:11px;padding:11px 2px;border-top:1px solid var(--app-line)}
   .teamRow .avatar{width:40px;height:40px;font-size:.85rem}
@@ -609,6 +612,15 @@
   .chatComposer .btn{flex:none;justify-content:center;padding:12px 20px;border-radius:14px}
   .attachBtn{flex:none;width:48px;height:48px;border-radius:14px;border:1.5px solid var(--app-line);background:#f5f3ff;font-size:1.25rem;cursor:pointer}
   .attachBtn:hover{background:#ede9fe}
+  .attachWrap{position:relative;flex:none}
+  .attachMenu{position:absolute;left:0;bottom:calc(100% + 10px);z-index:85;width:min(272px,calc(100vw - 32px));padding:8px;border:1px solid var(--app-line);border-radius:20px;background:#ffffff;color:#1e1b2e;box-shadow:0 20px 44px rgba(30,27,46,.28)}
+  .attachMenu.hidden{display:none}
+  .attachOption{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:14px;background:transparent;color:#1e1b2e;padding:10px;font:inherit;font-weight:800;text-align:left;cursor:pointer}
+  .attachOption:hover,.attachOption:focus-visible{background:#f5f3ff;outline:2px solid var(--app-violet);outline-offset:-2px}
+  .attachOption small{display:block;color:#6b7280;font-size:.78rem;font-weight:650;margin-top:1px}
+  .attachIcon{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:1.2rem;color:#fff}
+  .attachIcon.doc{background:#7c3aed}.attachIcon.media{background:#db2777}.attachIcon.camera{background:#dc2626}
+  @media(max-width:640px){.chatComposer{gap:7px;padding:12px 10px}.attachBtn{width:46px;height:46px}.chatComposer .btn{padding:12px 14px}}
   .mediaBox{margin:4px 0 6px;max-width:min(340px,78vw)}
   .mediaBox img,.mediaBox video{max-width:100%;border-radius:12px;display:block}
   .mediaBox audio{width:min(300px,72vw);display:block}
@@ -644,6 +656,11 @@
   .cpNote{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;margin-bottom:8px;line-height:1.45;font-size:.92rem;white-space:pre-wrap;word-break:break-word}
   .cpNote small{display:block;color:#92400e;font-weight:700;margin-bottom:3px}
   .cpMedia{font-size:.9rem;line-height:1.6;color:#4b4560;word-break:break-word}
+  .cpEnrollGrid{border:1px solid var(--app-line);border-radius:14px;overflow:hidden}
+  .cpEnrollRow{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;font-size:.9rem}
+  .cpEnrollRow+.cpEnrollRow{border-top:1px solid var(--app-line)}
+  .cpEnrollRow .k{color:var(--app-muted);font-weight:700;flex:none}
+  .cpEnrollRow .v{font-weight:800;text-align:right;word-break:break-word}
   .cpClose{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:50%;background:#f3f4f6;color:#6b7280;cursor:pointer;font-weight:900}
   @media (max-width:760px){
     .chatOverlay{inset:0;z-index:95}
@@ -1308,8 +1325,17 @@
       <button type="button" class="acceptBtn" id="chatAcceptBtn">✓ Aceitar conversa</button>
     </div>
     <form class="chatComposer" id="chatForm">
-      <button class="attachBtn" id="chatAttachBtn" type="button" aria-label="Enviar imagem, vídeo ou documento" title="Enviar imagem, vídeo ou documento">📎</button>
-      <input id="chatAttachInput" type="file" class="hidden" accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" aria-label="Escolher imagem, vídeo ou documento" />
+      <span class="attachWrap">
+        <button class="attachBtn" id="chatAttachBtn" type="button" aria-label="Anexar arquivo" aria-haspopup="menu" aria-expanded="false" title="Anexar">＋</button>
+        <span class="attachMenu hidden" id="chatAttachMenu" role="menu" aria-label="Anexar">
+          <button class="attachOption" type="button" role="menuitem" data-attach-input="chatDocInput"><span class="attachIcon doc">📄</span><span>Documento<small>PDF, Word, planilha, texto ou ZIP</small></span></button>
+          <button class="attachOption" type="button" role="menuitem" data-attach-input="chatMediaInput"><span class="attachIcon media">🖼️</span><span>Fotos e vídeos<small>Imagem ou vídeo da galeria</small></span></button>
+          <button class="attachOption" type="button" role="menuitem" data-attach-input="chatCameraInput"><span class="attachIcon camera">📷</span><span>Câmera<small>Tirar foto ou gravar vídeo</small></span></button>
+        </span>
+      </span>
+      <input id="chatDocInput" type="file" class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" aria-label="Escolher documento" />
+      <input id="chatMediaInput" type="file" class="hidden" accept="image/*,video/*" aria-label="Escolher foto ou vídeo" />
+      <input id="chatCameraInput" type="file" class="hidden" accept="image/*,video/*" capture="environment" aria-label="Usar câmera" />
       <textarea id="chatInput" rows="2" maxlength="4096" placeholder="Escreva sua resposta…" aria-label="Mensagem para enviar no WhatsApp"></textarea>
       <button class="btn solid" id="chatSend" type="submit">Enviar</button>
     </form>
@@ -1317,6 +1343,7 @@
       <button class="cpClose" id="clientPanelClose" type="button" aria-label="Fechar painel do cliente">✕</button>
       <div class="cpHead"><div class="avatar" id="cpAvatar">?</div><div><h3 id="cpName">Cliente</h3><div class="cpSub" id="cpSub"></div></div></div>
       <div class="cpSub" id="cpMeta"></div>
+      <section id="cpEnrollSection" class="hidden"><h4>Dados do cadastro</h4><div id="cpEnroll"></div><div class="cpRow" id="cpEnrollActions"></div></section>
       <section><h4>Buscar na conversa</h4><input id="cpSearch" type="search" placeholder="Buscar nas mensagens…" aria-label="Buscar na conversa pelo painel" /></section>
       <section><h4>Mídias e arquivos</h4><div class="cpMedia" id="cpMedia">Nenhuma mídia ou arquivo nesta conversa.</div></section>
       <section><h4>Histórico</h4><div class="cpMedia" id="cpHistory"></div></section>
@@ -1384,7 +1411,7 @@
   var soundOn = true, realtimeOn = true, audioCtx = null;
   var company = {name:"SB Idiomas — Small School, Big Languages", whatsapp:"", email:""};
   var channel = null, pollTimer = null, mfaFactorId = null;
-  var chatPhone = null, chatName = "", chatSending = false, chatSearch = "", chatQuote = null;
+  var chatPhone = null, chatName = "", chatSending = false, chatSearch = "", chatQuote = null, chatEnrollId = null;
   var botEnabled = false, botLoaded = false, botSaving = false;
   var lockMinutes = 30, screensaverOn = false, idleTimer = null, saverTimer = null, warnTimer = null, locked = false, lockMfaFactorId = null, lastStampAt = 0;
   var SEND_URL = "https://sb-suporte-whatsapp.sbidiomas.workers.dev/send";
@@ -2494,7 +2521,7 @@
 
     var titles = {
       dashboard:["Dashboard", "Visão geral da fila: cadastros e chamados em um só lugar, do mais recente para o mais antigo."],
-      cadastros:["Cadastros", "Pedidos de matrícula que chegaram pelo site da escola. Chame no WhatsApp e finalize quando atender."],
+      cadastros:["Cadastros", "Pedidos de matrícula que chegaram pelo site da escola. Clique num cadastro para abrir a conversa e os dados ao lado."],
       chamados:["Conversas", "Conversas do WhatsApp da escola. Clique numa conversa para atender aqui dentro, sem abrir o WhatsApp."],
       meus:["Meus atendimentos", "Chamados que você assumiu. Finalize quando estiver tudo resolvido."],
       agente:["Agente", "Robô SB do WhatsApp (teste). Desligado, toda conversa cai direto para um atendente humano assumir."]
@@ -2527,7 +2554,7 @@
       $("filters").innerHTML = "";
       $("queueError").classList.add("hidden");
       renderAgent();
-      if (chatPhone) renderChat(true);
+      if (chatPhone || chatEnrollId) renderChat(true);
       return;
     }
     /* chips de filtro estilo ORCPRO, com contadores da tela atual */
@@ -2554,7 +2581,7 @@
     else errBox.classList.add("hidden");
 
     renderQueue();
-    if (chatPhone) renderChat(true);
+    if (chatPhone || chatEnrollId) renderChat(true);
   }
   function statCard(num, label, alert){
     return '<div class="stat'+(alert?" alert":"")+'"><div class="num">'+num+(alert?'<span class="pulse"></span>':"")+
@@ -2664,7 +2691,7 @@
         '<div class="cardSide"><div class="whenRow"><span class="when'+(it.unread?" unread":"")+'">'+esc(whenLabel(it.created_at))+'</span><span class="respInline">'+resp+"</span>"+bubble+"</div>"+pill+"</div>" +
       "</div>" +
       '<div class="preview">'+esc(it.preview)+"</div>" +
-      (it.whatsappPhone ? "" : '<div class="actions">'+actionsFor(it)+"</div>") +
+      ((it.whatsappPhone || it.kind === "cadastro") ? "" : '<div class="actions">'+actionsFor(it)+"</div>") +
     "</article>";
   }
   var ICO_WA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/><path transform="translate(7.2 6.8) scale(0.4)" stroke-width="4.5" d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
@@ -2672,12 +2699,7 @@
   var ICO_PERSON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.3" r="4.1"/><path d="M3.2 21c.5-4.9 4.1-7.8 8.8-7.8s8.3 2.9 8.8 7.8Z"/></svg>';
   var ICO_UNDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 4.5 3.5 9.5 8.5 9.5"/><path d="M4.4 9.5A8.6 8.6 0 1 1 3.4 15.5"/></svg>';
   function actionsFor(it){
-    if (it.kind === "cadastro"){
-      return '<button type="button" class="btn solid" data-act="open-enroll" data-id="'+esc(it.id)+'">Abrir</button>' +
-        (it.cat === "finalizada"
-        ? '<button type="button" class="btn" data-act="reopen-enroll" data-id="'+esc(it.id)+'">' + ICO_UNDO + 'Reabrir cadastro</button>'
-        : '<button type="button" class="btn done" data-act="attend-enroll" data-id="'+esc(it.id)+'">' + ICO_CHECK + 'Finalizar</button>');
-    }
+    if (it.kind === "cadastro") return "";
     var t = it.raw;
     if (it.whatsappPhone){
       var openBtn = '<button type="button" class="btn solid" data-act="open-chat" data-phone="'+esc(it.whatsappPhone)+'" data-name="'+esc(it.name)+'">' + ICO_WA + 'Atender aqui</button>';
@@ -2824,16 +2846,41 @@
     });
   }
   function renderClientPanel(){
-    var panel = $("clientPanel"); if (!panel || !chatPhone) return;
+    var panel = $("clientPanel"); if (!panel || (!chatPhone && !chatEnrollId)) return;
     var rows = chatRows().filter(function(r){ return !isEventRow(r); });
     $("cpAvatar").textContent = initials(chatName);
     $("cpAvatar").className = "avatar " + avatarColor(chatName);
     $("cpName").textContent = chatName;
-    $("cpSub").textContent = phoneLabel(chatPhone) + " · WhatsApp";
+    $("cpSub").textContent = (chatPhone ? phoneLabel(chatPhone) + " · WhatsApp" : "Cadastro de matrícula");
     var open = rows.filter(function(r){ return ticketStatusKey(r.status)==="em_atendimento"; })[0];
     var assignee = open && open.assignee ? open.assignee : "";
-    var proto = chatMeta && chatMeta.protocol_code ? chatMeta.protocol_code : protocolOf(rows.length ? rows[0].id : "");
+    var enroll = currentEnrollment();
+    var proto = chatMeta && chatMeta.protocol_code ? chatMeta.protocol_code : protocolOf(enroll ? enroll.id : (rows.length ? rows[0].id : ""));
     $("cpMeta").textContent = "Protocolo " + proto + (assignee ? " · Responsável: " + assignee : " · Aguardando atendimento");
+    var enrollSection = $("cpEnrollSection");
+    if (enrollSection){
+      enrollSection.classList.toggle("hidden", !enroll);
+      if (enroll){
+        var done = enrollAttended(enroll);
+        var place = [enroll.city, enroll.state].filter(Boolean).join(" / ");
+        function erow(k, v){ return v ? '<div class="cpEnrollRow"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+"</span></div>" : ""; }
+        $("cpEnroll").innerHTML = '<div class="cpEnrollGrid">' +
+          erow("Status", done ? "Finalizado" : "Aguardando") +
+          erow("Protocolo", protocolOf(enroll.id)) +
+          erow("Idioma", enroll.language) + erow("Nível", enroll.level) +
+          erow("Cidade / UF", place) +
+          erow("WhatsApp", enroll.whatsapp ? phoneLabel(enroll.whatsapp) : "") +
+          erow("Melhor horário", enroll.best_time) +
+          erow("Recebido em", new Date(enroll.created_at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})) +
+          "</div>";
+        $("cpEnrollActions").innerHTML = done
+          ? '<button type="button" class="btn" data-enroll-status="reopen">Reabrir cadastro</button>'
+          : '<button type="button" class="btn done" data-enroll-status="finish">✓ Finalizar cadastro</button>';
+        Array.prototype.forEach.call($("cpEnrollActions").querySelectorAll("[data-enroll-status]"), function(b){
+          b.addEventListener("click", function(){ setEnrollmentStatus(b.getAttribute("data-enroll-status") === "finish", b); });
+        });
+      }
+    }
     var media = rows.filter(function(r){ return /\[(imagem|áudio|audio|vídeo|video|documento|arquivo|sticker|localização)\]/i.test(String(r.message||"")) || /https?:\/\//i.test(String(r.message||"")); });
     $("cpMedia").innerHTML = media.length ? media.map(function(r){
       return "<div>" + esc(new Date(r.created_at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})) + " — " + esc(String(r.message||"").slice(0,180)) + "</div>";
@@ -2991,60 +3038,28 @@
       });
   }
 
+  function currentEnrollment(){
+    if (!chatEnrollId) return null;
+    return enrollments.filter(function(x){ return String(x.id) === String(chatEnrollId); })[0] || null;
+  }
+  function setEnrollmentStatus(done, btn){
+    var e = currentEnrollment(); if (!e) return;
+    if (btn) btn.disabled = true;
+    sb.from("enrollment_requests").update({status:done ? "atendido" : "novo"}).eq("id", e.id).then(function(r){
+      if (r.error) throw r.error;
+      e.status = done ? "atendido" : "novo";
+      toast(done ? "Cadastro finalizado ✓" : "Cadastro voltou para aguardando.");
+      renderClientPanel(); renderChatActions(chatRows());
+      return loadQueues(false);
+    }).catch(function(err){
+      toast("Não consegui atualizar o cadastro agora. (" + String(err && err.message || "") + ")");
+      if (btn) btn.disabled = false;
+    });
+  }
   function openEnrollDetail(id){
     var e = enrollments.filter(function(x){ return String(x.id) === String(id); })[0];
     if (!e) return;
-    var old = $("enrollOverlay"); if (old) old.remove();
-    var done = enrollAttended(e);
-    var place = [e.city, e.state].filter(Boolean).join(" / ");
-    var phone = digitsOf(e.whatsapp || "");
-    var hasChat = phone && tickets.some(function(t){ return isWhatsAppTicket(t) && digitsOf(t.contact) === phone; });
-    function row(k, v){ return v ? '<div class="infoRow"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+"</span></div>" : ""; }
-    var ov = document.createElement("div");
-    ov.id = "enrollOverlay"; ov.className = "menuOverlay";
-    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
-    ov.setAttribute("aria-label", "Cadastro de " + (e.name || ""));
-    ov.innerHTML = '<div class="menuCard">' +
-      '<button class="menuCloseX" type="button" data-enroll-close aria-label="Fechar">✕</button>' +
-      "<h3>📝 Cadastro — " + esc(e.name || "Sem nome") + "</h3>" +
-      '<p class="menuSub">Pedido de matrícula pelo site · ' + esc(protocolOf(e.id)) + " · " +
-        esc(new Date(e.created_at).toLocaleString("pt-BR", {day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})) + "</p>" +
-      '<div class="infoGrid">' +
-        row("Status", done ? "Finalizado" : "Aguardando (não lido)") +
-        row("Idioma", e.language) + row("Nível", e.level) +
-        row("Cidade / UF", place) +
-        row("WhatsApp", e.whatsapp ? phoneLabel(e.whatsapp) : "") +
-        row("Melhor horário", e.best_time) +
-      "</div>" +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
-        (hasChat ? '<button type="button" class="btn solid" data-enroll-chat>Abrir conversa</button>' : "") +
-        (done
-          ? '<button type="button" class="btn" data-enroll-reopen>Reabrir cadastro</button>'
-          : '<button type="button" class="btn done" data-enroll-finish>Finalizar</button>') +
-        '<button type="button" class="btn" data-enroll-close>Fechar</button>' +
-      "</div></div>";
-    document.body.appendChild(ov);
-    function close(){ ov.remove(); document.removeEventListener("keydown", onKey); }
-    function onKey(ev){ if (ev.key === "Escape") close(); }
-    document.addEventListener("keydown", onKey);
-    ov.addEventListener("click", function(ev){ if (ev.target === ov) close(); });
-    Array.prototype.forEach.call(ov.querySelectorAll("[data-enroll-close]"), function(b){
-      b.addEventListener("click", close);
-    });
-    var chatBtn = ov.querySelector("[data-enroll-chat]");
-    if (chatBtn) chatBtn.addEventListener("click", function(){ close(); openChat(phone, e.name); });
-    var finBtn = ov.querySelector("[data-enroll-finish]");
-    if (finBtn) finBtn.addEventListener("click", function(){
-      updateRow("enrollment_requests", e.id, {status:"atendido"}, "Cadastro finalizado ✓", finBtn);
-      close();
-    });
-    var reBtn = ov.querySelector("[data-enroll-reopen]");
-    if (reBtn) reBtn.addEventListener("click", function(){
-      updateRow("enrollment_requests", e.id, {status:"novo"}, "Cadastro voltou para aguardando.", reBtn);
-      close();
-    });
-    var first = ov.querySelector("[data-enroll-close]");
-    if (first) first.focus();
+    openChat(digitsOf(e.whatsapp || ""), e.name || "Sem nome", e.id);
   }
   function wireActions(box){
     Array.prototype.forEach.call(box.querySelectorAll("[data-act]"), function(btn){
@@ -3054,9 +3069,6 @@
         var phone = btn.getAttribute("data-phone");
         ensureAudio();
         if (act==="open-chat") openChat(phone, btn.getAttribute("data-name"));
-        else if (act==="open-enroll") openEnrollDetail(id);
-        else if (act==="attend-enroll") updateRow("enrollment_requests", id, {status:"atendido"}, "Cadastro finalizado ✓", btn);
-        else if (act==="reopen-enroll") updateRow("enrollment_requests", id, {status:"novo"}, "Cadastro voltou para aguardando.", btn);
         else if (act==="assume" && phone) assumeConversation(phone, btn.getAttribute("data-name"), btn);
         else if (act==="resolve" && phone) finalizeConversation(phone, btn.getAttribute("data-name"), false, btn);
         else if (act==="resolve-rating" && phone) finalizeConversation(phone, btn.getAttribute("data-name"), true, btn);
@@ -3133,7 +3145,7 @@
       (ratingRow ? "<span>Pesquisa de satisfação respondida: <b>" + esc(ratingLabel(ratingRow.rating)) + "</b></span>" : "");
   }
   function renderChat(keepScroll){
-    if (!chatPhone) return;
+    if (!chatPhone && !chatEnrollId) return;
     var hist = $("chatHistory");
     var nearBottom = hist.scrollHeight - hist.scrollTop - hist.clientHeight < 90;
     var rows = chatRows();
@@ -3147,7 +3159,7 @@
     var count = $("chatSearchCount");
     if (count) count.textContent = term ? (visible.length + (visible.length === 1 ? " mensagem encontrada" : " mensagens encontradas")) : "";
     if (!rows.length){
-      hist.innerHTML = '<div class="chatEmpty">Nenhuma mensagem nesta conversa ainda.<br>Quando a pessoa mandar mensagem no WhatsApp da escola, aparece aqui.</div>';
+      hist.innerHTML = '<div class="chatEmpty">' + (chatEnrollId ? 'Cadastro de matrícula aberto.<br>Os dados estão no painel ao lado. Quando a pessoa mandar mensagem no WhatsApp da escola, a conversa aparece aqui.' : 'Nenhuma mensagem nesta conversa ainda.<br>Quando a pessoa mandar mensagem no WhatsApp da escola, aparece aqui.') + '</div>';
       renderChatActions(rows);
       return;
     }
@@ -3326,10 +3338,14 @@
     var wasFinished = rows.some(function(r){ return ticketStatusKey(r.status)==="resolvido" || r.audited || r.rating; });
     var ratingRow = rows.filter(function(r){ return r.rating; })[0];
     var html = "";
+    var enroll = currentEnrollment();
+    if (enroll) html += enrollAttended(enroll)
+      ? '<button type="button" class="btn" data-chat-act="enroll-reopen">Reabrir cadastro</button>'
+      : '<button type="button" class="btn done" data-chat-act="enroll-finish">✓ Finalizar cadastro</button>';
     if (ratingRow) html += '<span class="pill rating">Pesquisa de satisfação respondida: ' + esc(ratingLabel(ratingRow.rating)) + '</span>';
     var waiting = hasNew && !hasOpen;
     $("chatWaitBanner").classList.toggle("hidden", !waiting);
-    $("chatForm").classList.toggle("hidden", waiting);
+    $("chatForm").classList.toggle("hidden", waiting || !chatPhone);
     if (waiting){
       chatQuote = null; syncQuoteBar();
       $("chatWaitAudit").innerHTML = wasFinished
@@ -3354,6 +3370,8 @@
         else if (act === "resolve") finalizeConversation(chatPhone, chatName, false, btn);
         else if (act === "resolve-rating") finalizeConversation(chatPhone, chatName, true, btn);
         else if (act === "audit") auditConversation(chatPhone, btn);
+        else if (act === "enroll-finish") setEnrollmentStatus(true, btn);
+        else if (act === "enroll-reopen") setEnrollmentStatus(false, btn);
       });
     });
   }
@@ -3393,8 +3411,8 @@
       else if (act === "reactivate") reactivateAgent();
       else if (act === "protocol") generateProtocol();
       else if (act === "audit"){ toggleChatMenu(false); auditConversation(chatPhone, btn); }
-      else if (act === "finish-rating"){ toggleChatMenu(false); finalizeConversation(chatPhone, chatName, true, btn); }
-      else if (act === "finish"){ toggleChatMenu(false); finalizeConversation(chatPhone, chatName, false, btn); }
+      else if (act === "finish-rating"){ toggleChatMenu(false); if (chatEnrollId) setEnrollmentStatus(true, null); if (chatPhone) finalizeConversation(chatPhone, chatName, true, btn); }
+      else if (act === "finish"){ toggleChatMenu(false); if (chatEnrollId) setEnrollmentStatus(true, null); if (chatPhone) finalizeConversation(chatPhone, chatName, false, btn); }
     });
   });
   $("clientPanelClose").addEventListener("click", function(){ $("clientPanel").classList.add("hidden"); });
@@ -3421,8 +3439,9 @@
   $("chatQuoteCancel").addEventListener("click", function(){
     chatQuote = null; syncQuoteBar(); $("chatInput").focus();
   });
-  function openChat(phone, name){
+  function openChat(phone, name, enrollId){
     chatPhone = digitsOf(phone);
+    chatEnrollId = enrollId || null;
     chatName = name || "WhatsApp";
     chatQuote = null; syncQuoteBar();
     chatError("");
@@ -3434,13 +3453,13 @@
     $("chatHistoryBtn").setAttribute("aria-expanded", "false");
     $("chatSearchBtn").setAttribute("aria-expanded", "false");
     $("chatWhoName").textContent = chatName;
-    $("chatWhoSub").textContent = phoneLabel(chatPhone);
+    $("chatWhoSub").textContent = chatEnrollId ? ("Cadastro de matrícula" + (chatPhone ? " · " + phoneLabel(chatPhone) : "")) : phoneLabel(chatPhone);
     var av = $("chatAvatar");
     av.textContent = initials(chatName);
     av.className = "avatar " + avatarColor(chatName);
     $("chatOverlay").classList.remove("hidden");
     toggleChatMenu(false);
-    $("clientPanel").classList.add("hidden");
+    $("clientPanel").classList.toggle("hidden", !(chatEnrollId && window.innerWidth > 760));
     renderChat(false);
     loadChatMeta();
     setTimeout(function(){ $("chatInput").focus(); }, 60);
@@ -3448,7 +3467,7 @@
   function closeChat(){
     toggleChatMenu(false);
     $("clientPanel").classList.add("hidden");
-    chatPhone = null; chatMeta = null; chatQuote = null; syncQuoteBar();
+    chatPhone = null; chatEnrollId = null; chatMeta = null; chatQuote = null; syncQuoteBar(); closeAttachMenu();
     $("chatOverlay").classList.add("hidden");
   }
   $("chatClose").addEventListener("click", closeChat);
@@ -3492,10 +3511,32 @@
       $("chatForm").requestSubmit();
     }
   });
-  $("chatAttachBtn").addEventListener("click", function(){ $("chatAttachInput").click(); });
-  $("chatAttachInput").addEventListener("change", function(){
-    if (this.files && this.files[0]) sendAttachment(this.files[0]);
-    this.value = "";
+  function closeAttachMenu(){
+    $("chatAttachMenu").classList.add("hidden");
+    $("chatAttachBtn").setAttribute("aria-expanded", "false");
+  }
+  $("chatAttachBtn").addEventListener("click", function(ev){
+    ev.stopPropagation();
+    var menu = $("chatAttachMenu"), open = menu.classList.contains("hidden");
+    menu.classList.toggle("hidden", !open);
+    this.setAttribute("aria-expanded", String(open));
+    if (open){ var first = menu.querySelector("button"); if (first) first.focus(); }
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-attach-input]"), function(btn){
+    btn.addEventListener("click", function(){
+      closeAttachMenu();
+      $(btn.getAttribute("data-attach-input")).click();
+    });
+  });
+  document.addEventListener("click", function(ev){
+    if (!$("chatAttachMenu").classList.contains("hidden") && !ev.target.closest(".attachWrap")) closeAttachMenu();
+  });
+  document.addEventListener("keydown", function(ev){ if (ev.key === "Escape") closeAttachMenu(); });
+  ["chatDocInput", "chatMediaInput", "chatCameraInput"].forEach(function(id){
+    $(id).addEventListener("change", function(){
+      if (this.files && this.files[0]) sendAttachment(this.files[0]);
+      this.value = "";
+    });
   });
   $("chatForm").addEventListener("submit", function(ev){
     ev.preventDefault();
