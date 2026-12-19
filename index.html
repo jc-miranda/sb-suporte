@@ -525,6 +525,28 @@
     .perfilSideCard .infoRow{padding-left:20px;padding-right:20px}
   }
   @media(max-width:560px){.quickGrid{grid-template-columns:1fr}}
+  /* Modal Alterar senha, estilo ORC: janela sobre o perfil */
+  .senhaOverlay{position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;
+    background:rgba(23,16,43,.55);backdrop-filter:blur(4px);
+    --app-violet:#7c3aed;--app-violet-2:#6d28d9;--app-line:#e3e6ee;--app-muted:#6b7280}
+  .senhaCard{width:min(560px,100%);max-height:min(92dvh,780px);overflow:auto;background:#ffffff;color:#1e1b2e;
+    border-radius:14px;box-shadow:0 26px 60px rgba(23,16,43,.4)}
+  .senhaHead{display:flex;align-items:center;gap:10px;padding:18px 26px;border-bottom:1px solid var(--app-line)}
+  .senhaHead .senhaKey{font-size:1.05rem;line-height:1}
+  .senhaHead h3{margin:0;font-size:1.12rem;color:#374151}
+  .senhaClose{margin-left:auto;width:38px;height:38px;min-height:38px;display:grid;place-items:center;
+    background:transparent;border:0;border-radius:50%;color:#6b7280;cursor:pointer;padding:0}
+  .senhaClose:hover{background:#ede9fe;color:var(--app-violet-2)}
+  .senhaClose svg{width:20px;height:20px}
+  .senhaBody{padding:24px 26px 6px}
+  .senhaBody .mField{margin-bottom:20px}
+  .senhaBody .mField input{padding:14px 15px;border-radius:10px}
+  .senhaFoot{display:flex;justify-content:flex-end;gap:10px;padding:18px 26px;
+    border-top:1px solid var(--app-line);background:#f8f9fc;border-radius:0 0 14px 14px}
+  .senhaFoot .btn{min-width:118px;justify-content:center;padding:12px 18px;border-radius:10px}
+  .senhaFoot .btn.senhaCancel{background:#5b21b6;border-color:transparent;color:#ffffff}
+  .senhaFoot .btn.senhaCancel:hover{background:#4c1d95;color:#ffffff}
+  @media(max-width:520px){.senhaFoot .btn{flex:1;min-width:0}.senhaBody,.senhaHead,.senhaFoot{padding-left:18px;padding-right:18px}}
   .cardSide{margin-left:auto;text-align:right;flex:none;display:grid;justify-items:end;gap:5px}
   .cardSide .when{color:#9ca3af;font-size:.82rem;font-weight:600;white-space:nowrap}
   .pill{font-size:.73rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:5px 11px;border-radius:999px;white-space:nowrap}
@@ -977,6 +999,12 @@
   html[data-theme="dark"] .perfilSideCard .quickBtn{background:transparent}
   html[data-theme="dark"] .perfilSideCard .quickBtn:hover{background:#2e1a5e}
   html[data-theme="dark"] .lockOverlay{--app-line:#37245e;--app-muted:#b3a6d4}
+  html[data-theme="dark"] .senhaOverlay{--app-violet:#8b5cf6;--app-violet-2:#7c3aed;--app-line:#37245e;--app-muted:#b3a6d4}
+  html[data-theme="dark"] .senhaCard{background:#1c1036;color:#f3efff;border:1px solid #37245e}
+  html[data-theme="dark"] .senhaHead h3{color:#f3efff}
+  html[data-theme="dark"] .senhaClose{color:#c4b5fd}
+  html[data-theme="dark"] .senhaClose:hover{background:#2e1a5e;color:#ede9fe}
+  html[data-theme="dark"] .senhaFoot{background:#241547}
   /* Conversa / chat */
   html[data-theme="dark"] .chatOverlay{background:#150a2b;--app-violet:#8b5cf6;--app-violet-2:#7c3aed;--app-line:#37245e;--app-muted:#b3a6d4}
   html[data-theme="dark"] .chatCard,html[data-theme="dark"] .chatMain{background:#1a0f33;color:#f3efff}
@@ -1492,15 +1520,6 @@
                 <div class="d">Após 2 minutos parado, mostra o relógio da SB. Clique para voltar.</div></div>
                 <label class="switch"><input type="checkbox" id="perfilDescanso" aria-label="Descanso de tela" /><span class="track"></span></label>
               </div>
-              <div class="mField">
-                <label for="perfilSenha">Nova senha</label>
-                <input id="perfilSenha" type="password" autocomplete="new-password" minlength="10" placeholder="Deixe em branco para manter a atual" />
-                <div class="mHint">Mínimo de 10 caracteres. Preencha só se quiser trocar a senha.</div>
-              </div>
-              <div class="mField">
-                <label for="perfilSenha2">Confirmar nova senha</label>
-                <input id="perfilSenha2" type="password" autocomplete="new-password" minlength="10" placeholder="Repita a nova senha" />
-              </div>
             </div>
             <div id="perfilSaveError" class="menuError hidden" role="alert"></div>
             <div class="menuActions">
@@ -1590,6 +1609,40 @@
       </div>
     </div>
   </div>
+</div>
+
+<!-- Alterar senha: modal estilo ORC sobre o perfil -->
+<div id="senhaOverlay" class="senhaOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="senhaTitle">
+  <form class="senhaCard" id="senhaForm">
+    <div class="senhaHead">
+      <span class="senhaKey" aria-hidden="true">🔑</span>
+      <h3 id="senhaTitle">Alterar senha</h3>
+      <button class="senhaClose" id="senhaClose" type="button" aria-label="Fechar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="senhaBody">
+      <div id="senhaError" class="menuError hidden" role="alert"></div>
+      <div class="mField">
+        <label for="senhaAtual">Senha atual</label>
+        <input id="senhaAtual" type="password" autocomplete="current-password" required />
+      </div>
+      <div class="mField">
+        <label for="senhaNova">Nova senha</label>
+        <input id="senhaNova" type="password" autocomplete="new-password" minlength="10" required />
+        <div class="mHint">Mínimo de 10 caracteres.</div>
+      </div>
+      <div class="mField">
+        <label for="senhaNova2">Confirmar nova senha</label>
+        <input id="senhaNova2" type="password" autocomplete="new-password" minlength="10" required />
+      </div>
+      <div id="senhaTurnstile" class="turnstileBox" aria-label="Verificação de segurança"></div>
+    </div>
+    <div class="senhaFoot">
+      <button class="btn senhaCancel" id="senhaCancel" type="button">Cancelar</button>
+      <button class="btn solid" id="senhaSave" type="submit">🔒 Alterar</button>
+    </div>
+  </form>
 </div>
 
 <!-- ===== ATENDIMENTO WHATSAPP (dentro do SB Suporte) ===== -->
@@ -1934,7 +1987,8 @@
   var TURNSTILE_TOKEN_MAX_MS = 270000; /* token vale ~5 min; renova antes */
   var captchaSlots = {
     login:{containerId:"loginTurnstile", action:"sb-suporte-login", widgetId:null, token:"", tokenAt:0, startedAt:0, waiters:[]},
-    lock:{containerId:"lockTurnstile", action:"sb-suporte-lock", widgetId:null, token:"", tokenAt:0, startedAt:0, waiters:[]}
+    lock:{containerId:"lockTurnstile", action:"sb-suporte-lock", widgetId:null, token:"", tokenAt:0, startedAt:0, waiters:[]},
+    senha:{containerId:"senhaTurnstile", action:"sb-suporte-senha", widgetId:null, token:"", tokenAt:0, startedAt:0, waiters:[]}
   };
   function captchaFailure(msg){
     var err = new Error(msg);
@@ -2316,7 +2370,8 @@
   });
   document.addEventListener("keydown", function(ev){
     if (ev.key !== "Escape") return;
-    if (!$("menuOverlay").classList.contains("hidden")) closeMenuPanel();
+    if (!$("senhaOverlay").classList.contains("hidden")) closeSenhaModal();
+    else if (!$("menuOverlay").classList.contains("hidden")) closeMenuPanel();
     else closeUserMenu();
   });
 
@@ -2351,7 +2406,6 @@
       $("infoUsuario").textContent = me ? me.email : "—";
       $("infoDesde").textContent = me && me.created_at ? new Date(me.created_at).toLocaleDateString("pt-BR") : "—";
       $("infoUltimo").textContent = me && me.last_sign_in_at ? new Date(me.last_sign_in_at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : "—";
-      $("perfilSenha").value = ""; $("perfilSenha2").value = "";
     } else if (which === "equipe"){
       /* Só o dono (dominic.suporte) cria contas de suporte — servidor também exige. */
       $("equipeForm").classList.toggle("hidden", !(me && String(me.email||"").toLowerCase() === "dominic.suporte@sbidiomas.edu.br"));
@@ -2372,8 +2426,8 @@
     if (first.select) first.select();
   }
   function closeMenuPanel(){
+    closeSenhaModal();
     $("menuOverlay").classList.add("hidden");
-    $("perfilSenha").value = ""; $("perfilSenha2").value = "";
   }
   $("menuPerfil").addEventListener("click", function(){ openMenuPanel("perfil"); });
   $("menuEmpresa").addEventListener("click", function(){ openMenuPanel("empresa"); });
@@ -2387,7 +2441,7 @@
     if (ev.target === this) closeMenuPanel();
   });
 
-  $("qaSenha").addEventListener("click", function(){ $("perfilSenha").focus(); $("perfilSenha").scrollIntoView({behavior:"smooth",block:"center"}); });
+  $("qaSenha").addEventListener("click", openSenhaModal);
   $("qaEquipe").addEventListener("click", function(){ openMenuPanel("equipe"); });
   $("qaEmpresa").addEventListener("click", function(){ openMenuPanel("empresa"); });
   $("qaSair").addEventListener("click", logout);
@@ -2644,7 +2698,7 @@
     }).then(function(){ fotoBusy(false, "⬆ Enviar foto"); });
   });
 
-  /* Meu Perfil: nome + troca de senha na conta */
+  /* Meu Perfil: dados da conta (a senha troca no modal Alterar senha) */
   function profileError(msg, focusId){
     panelError("perfilError", msg);
     panelError("perfilSaveError", msg);
@@ -2660,14 +2714,9 @@
     var lastName = $("perfilSobrenome").value.trim();
     var name = (firstName + " " + lastName).trim();
     var personalEmail = $("perfilEmail").value.trim().toLowerCase();
-    var pw = $("perfilSenha").value, pw2 = $("perfilSenha2").value;
     if (!firstName){ profileError("Digite seu nome.", "perfilNome"); return; }
     if (personalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalEmail)){
       profileError("Confira o e-mail pessoal.", "perfilEmail"); return;
-    }
-    if (pw || pw2){
-      if (pw.length < 10){ profileError("A nova senha precisa ter pelo menos 10 caracteres.", "perfilSenha"); return; }
-      if (pw !== pw2){ profileError("As senhas não conferem. Digite a mesma senha nos dois campos.", "perfilSenha2"); return; }
     }
     profileError("");
     var btn = $("perfilSave");
@@ -2676,7 +2725,6 @@
     screensaverOn = $("perfilDescanso").checked;
     var payload = {data:{display_name:name, first_name:firstName, last_name:lastName,
       personal_email:personalEmail, sb_lock_minutes:lockMinutes, sb_screensaver:screensaverOn}};
-    if (pw) payload.password = pw;
     sb.auth.updateUser(payload).then(function(r){
       if (r.error) throw r.error;
       if (r.data && r.data.user) me = r.data.user;
@@ -2686,27 +2734,93 @@
       sb.from("profiles").update({display_name:name}).eq("id", me.id).then(function(){}, function(){});
       resetIdle();
       closeMenuPanel();
-      toast(pw ? "Perfil atualizado e senha trocada ✓" : "Perfil atualizado ✓");
+      toast("Perfil atualizado ✓");
       if (loaded) render();
     }).catch(function(err){
       var m = String(err && err.message || "");
       var code = String(err && err.code || "");
-      if (/weak_password|at least|password.*(short|length|characters)/i.test(code + " " + m))
-        profileError("Essa senha não foi aceita. Use pelo menos 10 caracteres, com letras e números.", "perfilSenha");
-      else if (/same_password|different from the old/i.test(code + " " + m))
-        profileError("A nova senha precisa ser diferente da senha atual.", "perfilSenha");
-      else if (/reauthentication|nonce/i.test(code + " " + m))
-        profileError("Por segurança, saia da conta, entre de novo e tente trocar a senha.");
-      else if (/captcha/i.test(code + " " + m))
-        profileError("A verificação de segurança não passou. Aguarde um instante e tente de novo.");
-      else if (/session|jwt|token|unauthorized|not authenticated/i.test(code + " " + m))
+      if (/session|jwt|token|unauthorized|not authenticated/i.test(code + " " + m))
         profileError("Sua sessão expirou. Saia da conta, entre de novo e tente salvar.");
-      else if (/password/i.test(m))
-        profileError("Essa senha não foi aceita. Use pelo menos 10 caracteres, com letras e números.", "perfilSenha");
       else
         profileError("Não consegui salvar agora. Confira a conexão e tente de novo.");
     }).then(function(){
       btn.disabled = false; btn.textContent = "SALVAR";
+    });
+  });
+
+  /* Alterar senha: modal estilo ORC sobre o perfil. Confere a senha
+     atual reautenticando (com Turnstile, igual ao bloqueio) e so
+     entao troca. Nova senha: minimo de 10 caracteres. */
+  function senhaError(msg, focusId){
+    panelError("senhaError", msg);
+    if (msg && focusId && $(focusId)) setTimeout(function(){ $(focusId).focus(); }, 60);
+  }
+  function openSenhaModal(){
+    if (!me) return;
+    $("senhaAtual").value = ""; $("senhaNova").value = ""; $("senhaNova2").value = "";
+    senhaError("");
+    $("senhaOverlay").classList.remove("hidden");
+    refreshCaptcha("senha");
+    setTimeout(function(){ $("senhaAtual").focus(); }, 60);
+  }
+  function closeSenhaModal(){
+    $("senhaOverlay").classList.add("hidden");
+    $("senhaAtual").value = ""; $("senhaNova").value = ""; $("senhaNova2").value = "";
+    senhaError("");
+  }
+  $("senhaClose").addEventListener("click", closeSenhaModal);
+  $("senhaCancel").addEventListener("click", closeSenhaModal);
+  $("senhaOverlay").addEventListener("click", function(ev){
+    if (ev.target === this) closeSenhaModal();
+  });
+  $("senhaForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if (!me) return;
+    var atual = $("senhaAtual").value;
+    var nova = $("senhaNova").value, nova2 = $("senhaNova2").value;
+    if (!atual){ senhaError("Digite sua senha atual.", "senhaAtual"); return; }
+    if (nova.length < 10){ senhaError("A nova senha precisa ter pelo menos 10 caracteres.", "senhaNova"); return; }
+    if (nova !== nova2){ senhaError("As senhas não conferem. Digite a mesma senha nos dois campos.", "senhaNova2"); return; }
+    if (nova === atual){ senhaError("A nova senha precisa ser diferente da senha atual.", "senhaNova"); return; }
+    senhaError("");
+    var btn = $("senhaSave");
+    btn.disabled = true; btn.textContent = "Alterando…";
+    var etapa = "atual";
+    withCaptchaToken("senha", function(captchaToken){
+      return sb.auth.signInWithPassword({email:me.email, password:atual, options:{captchaToken:captchaToken}});
+    }).then(function(r){
+      if (r.error) throw r.error;
+      etapa = "nova";
+      return sb.auth.updateUser({password:nova});
+    }).then(function(r){
+      if (r.error) throw r.error;
+      if (r.data && r.data.user) me = r.data.user;
+      closeSenhaModal();
+      toast("Senha alterada ✓");
+    }).catch(function(err){
+      var m = String(err && err.message || "");
+      var code = String(err && err.code || "");
+      if (err && err.captchaError) senhaError(err.message);
+      else if (etapa === "atual" && /invalid login credentials/i.test(m))
+        senhaError("Senha atual incorreta. Confira e tente de novo.", "senhaAtual");
+      else if (/captcha/i.test(code + " " + m))
+        senhaError("A verificação de segurança não passou. Aguarde um instante e tente de novo.");
+      else if (/rate limit|too many/i.test(m))
+        senhaError("Muitas tentativas seguidas. Espere um minutinho e tente de novo.");
+      else if (/weak_password|at least|password.*(short|length|characters)/i.test(code + " " + m))
+        senhaError("Essa senha não foi aceita. Use pelo menos 10 caracteres, com letras e números.", "senhaNova");
+      else if (/same_password|different from the old/i.test(code + " " + m))
+        senhaError("A nova senha precisa ser diferente da senha atual.", "senhaNova");
+      else if (/reauthentication|nonce/i.test(code + " " + m))
+        senhaError("Por segurança, saia da conta, entre de novo e tente trocar a senha.");
+      else if (/session|jwt|token|unauthorized|not authenticated/i.test(code + " " + m))
+        senhaError("Sua sessão expirou. Saia da conta, entre de novo e tente trocar a senha.");
+      else if (/fetch|network/i.test(m))
+        senhaError("Sem conexão com o sistema agora. Confira a internet e tente de novo.");
+      else
+        senhaError("Não consegui alterar a senha agora. Tente de novo em instantes.");
+    }).then(function(){
+      btn.disabled = false; btn.textContent = "🔒 Alterar";
     });
   });
 
