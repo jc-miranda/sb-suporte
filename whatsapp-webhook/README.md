@@ -129,3 +129,21 @@ como chamado novo, categoria whatsapp. Responder é dentro do SB Suporte via API
   + botão verde "✓ Aceitar conversa" (assume + apresentação) no lugar do compositor;
   Auditado continua na faixa quando a conversa já foi finalizada antes.
 - Nome do atendente acima das bolhas enviadas; hora + ✓✓ na bolha.
+
+## Alertas de segurança (2026-12-19)
+- Eventos suspeitos (assinatura do webhook inválida, secret de assinatura
+  ausente, origem não permitida, conta sem permissão, sessão inválida,
+  rate-limit, payload inválido/grande) geram log estruturado JSON com
+  `sb_security:true` no log do Worker (Cloudflare → Workers → Logs,
+  filtrar `sb_security`). Nunca loga token nem conteúdo de mensagem.
+- `GET /security-status` (Bearer de conta de suporte) devolve contadores
+  por evento; a central SB Suporte mostra faixa de alerta quando houve
+  evento suspeito na última hora (consulta a cada 5 min, dispensável na
+  sessão). Sem serviço externo.
+- Contadores vivem na memória do isolate (zeram ao reciclar). Para
+  persistir, criar um KV e ligar ao Worker com o nome `SECURITY_KV`
+  (sem mudar código; retenção de 7 dias).
+- Atenção: sem o secret `META_APP_SECRET`, o webhook aceita POST sem
+  conferir assinatura (comportamento anterior mantido para não quebrar a
+  entrada) — agora isso gera alerta `webhook_secret_missing` até o
+  secret ser configurado.

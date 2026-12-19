@@ -21,23 +21,94 @@ function rateLimited(key,limit,windowMs){const now=Date.now();let a=(RL.get(key)
 function sec(res){const h=new Headers(res.headers);for(const[k,v]of Object.entries(SEC_HEADERS))h.set(k,v);return new Response(res.body,{status:res.status,headers:h})}
 async function readJsonLimited(request,max){const len=Number(request.headers.get("content-length")||0);if(len>max)throw new Error("too_large");const t=await request.text();if(t.length>max)throw new Error("too_large");return JSON.parse(t)}
 async function validMetaSignature(request,env,raw){if(!env.META_APP_SECRET)return true;const sig=request.headers.get("x-hub-signature-256")||"";if(!sig.startsWith("sha256="))return false;const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.META_APP_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(raw));const hex=[...new Uint8Array(mac)].map(b=>b.toString(16).padStart(2,"0")).join("");const exp="sha256="+hex;if(exp.length!==sig.length)return false;let d=0;for(let i=0;i<exp.length;i++)d|=exp.charCodeAt(i)^sig.charCodeAt(i);return d===0}
+
+/* ---------- Alertas de seguranca (sem servico externo) ----------
+   Cada evento suspeito vira: (1) log estruturado JSON no log do Worker
+   (Cloudflare > Workers > Logs, filtrar por "sb_security"), e (2) contador
+   consultavel pela central em GET /security-status (exige login de
+   suporte), que mostra faixa de alerta. Contadores vivem na memoria do
+   isolate (zeram quando ele recicla); se um KV for ligado com o nome
+   SECURITY_KV, passam a ser persistidos sem mudar codigo. Nunca loga
+   token, senha ou conteudo de mensagem. */
+const SEC_EVENTS=new Map();
+const SEC_ALERT_TYPES=new Set(["webhook_bad_signature","webhook_secret_missing","bad_origin","forbidden_account","invalid_session"]);
+function maskEmail(e){const s=String(e||"");const at=s.indexOf("@");return at>0?s[0]+"***"+s.slice(at):""}
+function maskIp(ip){const s=String(ip||"");const parts=s.split(".");return parts.length===4?parts[0]+"."+parts[1]+"."+parts[2]+".*":s.slice(0,12)}
+function recordSecurity(ctx,env,event,fields){
+  const now=Date.now();
+  const entry=Object.assign({sb_security:true,event,ts:new Date(now).toISOString()},fields||{});
+  console.warn(JSON.stringify(entry));
+  let rec=SEC_EVENTS.get(event);
+  if(!rec){rec={count:0,last_at:0,recent:[],last_ip:""};SEC_EVENTS.set(event,rec)}
+  rec.count++;rec.last_at=now;rec.last_ip=maskIp(entry.ip||"");
+  rec.recent.push(now);rec.recent=rec.recent.filter(ts=>now-ts<3600000).slice(-50);
+  if(env&&env.SECURITY_KV){
+    const write=(async()=>{
+      try{
+        const raw=await env.SECURITY_KV.get("security_alerts_v1");
+        const data=raw?JSON.parse(raw):{};
+        const cur=data[event]||{count:0,last_at:0,recent:[],last_ip:""};
+        cur.count++;cur.last_at=now;cur.last_ip=rec.last_ip;
+        cur.recent=(cur.recent||[]).concat(now).filter(ts=>now-ts<3600000).slice(-50);
+        data[event]=cur;
+        await env.SECURITY_KV.put("security_alerts_v1",JSON.stringify(data),{expirationTtl:604800});
+      }catch(e){console.error(JSON.stringify({sb_security:true,event:"security_kv_write_failed",error:String(e&&e.message||e).slice(0,200)}))}
+    })();
+    if(ctx&&ctx.waitUntil)ctx.waitUntil(write);
+  }
+}
+async function securityStatus(ctx,env){
+  const now=Date.now();const merged={};
+  for(const[event,rec]of SEC_EVENTS)merged[event]={count:rec.count,last_at:rec.last_at,recent:rec.recent.slice(),last_ip:rec.last_ip};
+  let durable=false;
+  if(env&&env.SECURITY_KV){
+    durable=true;
+    try{
+      const raw=await env.SECURITY_KV.get("security_alerts_v1");
+      if(raw){const data=JSON.parse(raw);for(const[event,rec]of Object.entries(data)){
+        const cur=merged[event];
+        if(!cur||rec.last_at>cur.last_at)merged[event]=rec;
+        else{cur.count=Math.max(cur.count,rec.count||0);cur.recent=[...new Set(cur.recent.concat(rec.recent||[]))].sort()}
+      }}
+    }catch(e){/* status continua com os contadores em memoria */}
+  }
+  const events=Object.entries(merged).map(([event,rec])=>({
+    event,count:rec.count||0,
+    last_at:rec.last_at?new Date(rec.last_at).toISOString():null,
+    last_hour:(rec.recent||[]).filter(ts=>now-ts<3600000).length,
+    last_ip:rec.last_ip||"",
+  })).sort((a,b)=>String(b.last_at).localeCompare(String(a.last_at)));
+  const alert=events.some(e=>e.last_hour>0&&(SEC_ALERT_TYPES.has(e.event)||e.last_hour>=3));
+  return{ok:true,alert,durable,generated_at:new Date(now).toISOString(),events};
+}
+function timingSafeEqualStr(a,b){
+  const x=String(a||""),y=String(b||"");
+  if(x.length!==y.length)return false;
+  let d=0;for(let i=0;i<x.length;i++)d|=x.charCodeAt(i)^y.charCodeAt(i);
+  return d===0;
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const ip=request.headers.get("cf-connecting-ip")||"unknown";
-    if(rateLimited("ip:"+ip,120,60000))return sec(new Response("Too Many Requests",{status:429,headers:{"Retry-After":"60"}}));
+    if(rateLimited("ip:"+ip,120,60000)){recordSecurity(ctx,env,"rate_limit_ip",{ip,path:url.pathname,method:request.method});return sec(new Response("Too Many Requests",{status:429,headers:{"Retry-After":"60"}}))}
 
     if (url.pathname === "/send") {
-      return sec(await handleSend(request, env));
+      return sec(await handleSend(request, env, ctx));
+    }
+    if (url.pathname === "/security-status") {
+      return sec(await handleSecurityStatus(request, env, ctx));
     }
 
     if (request.method === "GET") {
       const mode = url.searchParams.get("hub.mode");
       const token = url.searchParams.get("hub.verify_token");
       const challenge = url.searchParams.get("hub.challenge");
-      if (mode === "subscribe" && token && token === env.VERIFY_TOKEN && challenge) {
+      if (mode === "subscribe" && token && env.VERIFY_TOKEN && timingSafeEqualStr(token, env.VERIFY_TOKEN) && challenge) {
         return sec(new Response(challenge, { status: 200, headers: { "content-type": "text/plain" } }));
       }
+      if (mode || token) recordSecurity(ctx,env,"webhook_bad_verify",{ip,path:url.pathname,method:request.method});
       return sec(new Response("Forbidden", { status: 403 }));
     }
 
@@ -48,10 +119,12 @@ export default {
     let payload;
     try {
       const raw=await request.text();
-      if(raw.length>262144)return sec(new Response("Payload Too Large",{status:413}));
-      if(!(await validMetaSignature(request,env,raw)))return sec(new Response("Forbidden",{status:403}));
+      if(raw.length>262144){recordSecurity(ctx,env,"webhook_payload_too_large",{ip,path:url.pathname,method:request.method,size:raw.length});return sec(new Response("Payload Too Large",{status:413}))}
+      if(!env.META_APP_SECRET)recordSecurity(ctx,env,"webhook_secret_missing",{ip,path:url.pathname,method:request.method});
+      else if(!(await validMetaSignature(request,env,raw))){recordSecurity(ctx,env,"webhook_bad_signature",{ip,path:url.pathname,method:request.method});return sec(new Response("Forbidden",{status:403}))}
       payload=JSON.parse(raw);
     } catch {
+      recordSecurity(ctx,env,"webhook_bad_json",{ip,path:url.pathname,method:request.method});
       return sec(new Response("Bad Request", { status: 400 }));
     }
 
@@ -125,7 +198,7 @@ function parseRatingAnswer(text) {
 function corsHeaders(request) {
   const origin = request.headers.get("Origin") || "";
   const headers = {
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
     "Access-Control-Allow-Headers": "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
@@ -149,7 +222,33 @@ function isSupportEmail(email) {
     /^[a-z0-9][a-z0-9._-]*\.suporte@sbidiomas\.edu\.br$/.test(e);
 }
 
-async function handleSend(request, env) {
+
+async function handleSecurityStatus(request, env, ctx) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request) });
+  if (request.method !== "GET") return jsonResponse(request, 405, { ok: false, error: "Método não permitido. Use GET." });
+  const origin=request.headers.get("Origin")||"";
+  const ip=request.headers.get("cf-connecting-ip")||"unknown";
+  if(origin && !ALLOWED_ORIGINS.has(origin)){recordSecurity(ctx,env,"bad_origin",{ip,path:"/security-status",method:request.method,origin:String(origin).slice(0,120)});return jsonResponse(request,403,{ok:false,error:"Origem não permitida."})}
+  const auth=request.headers.get("Authorization")||"";
+  const sessionToken=auth.startsWith("Bearer ")?auth.slice(7).trim():"";
+  if(!sessionToken)return jsonResponse(request,401,{ok:false,error:"Faça login no SB Suporte."});
+  let user;
+  try{
+    const meRes=await fetch(env.SUPABASE_URL+"/auth/v1/user",{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+sessionToken}});
+    if(!meRes.ok){recordSecurity(ctx,env,"invalid_session",{ip,path:"/security-status",method:request.method,status:meRes.status});return jsonResponse(request,401,{ok:false,error:"Sessão expirada."})}
+    user=await meRes.json();
+  }catch(err){
+    console.error(JSON.stringify({sb_security:true,event:"security_status_auth_failed",error:String(err&&err.message||err).slice(0,200)}));
+    return jsonResponse(request,502,{ok:false,error:"Não consegui confirmar seu login agora."});
+  }
+  if(!isSupportEmail(user&&user.email)){
+    recordSecurity(ctx,env,"forbidden_account",{ip,path:"/security-status",method:request.method,email:maskEmail(user&&user.email)});
+    return jsonResponse(request,403,{ok:false,error:"Esta conta não tem permissão para ver os alertas."});
+  }
+  return jsonResponse(request,200,await securityStatus(ctx,env));
+}
+
+async function handleSend(request, env, ctx) {
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders(request) });
   }
@@ -157,11 +256,13 @@ async function handleSend(request, env) {
     return jsonResponse(request, 405, { ok: false, error: "Método não permitido. Use POST." });
   }
   const origin=request.headers.get("Origin")||"";
-  if(origin && !ALLOWED_ORIGINS.has(origin))return jsonResponse(request,403,{ok:false,error:"Origem não permitida."});
+  const ip=request.headers.get("cf-connecting-ip")||"unknown";
+  if(origin && !ALLOWED_ORIGINS.has(origin)){recordSecurity(ctx,env,"bad_origin",{ip,path:"/send",method:request.method,origin:String(origin).slice(0,120)});return jsonResponse(request,403,{ok:false,error:"Origem não permitida."})}
 
   const auth = request.headers.get("Authorization") || "";
   const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
   if (!sessionToken) {
+    recordSecurity(ctx,env,"missing_session_token",{ip,path:"/send",method:request.method});
     return jsonResponse(request, 401, { ok: false, error: "Faça login no SB Suporte para responder." });
   }
 
@@ -175,6 +276,7 @@ async function handleSend(request, env) {
       },
     });
     if (!meRes.ok) {
+      recordSecurity(ctx,env,"invalid_session",{ip,path:"/send",method:request.method,status:meRes.status});
       return jsonResponse(request, 401, { ok: false, error: "Sessão expirada. Saia e entre de novo no SB Suporte." });
     }
     user = await meRes.json();
@@ -183,10 +285,11 @@ async function handleSend(request, env) {
     return jsonResponse(request, 502, { ok: false, error: "Não consegui confirmar seu login agora. Tente de novo." });
   }
   if (!isSupportEmail(user && user.email)) {
+    recordSecurity(ctx,env,"forbidden_account",{ip,path:"/send",method:request.method,email:maskEmail(user&&user.email)});
     return jsonResponse(request, 403, { ok: false, error: "Esta conta não tem permissão para atender pelo SB Suporte." });
   }
 
-  if(rateLimited("send:"+String(user.id||user.email||""),30,60000))return jsonResponse(request,429,{ok:false,error:"Muitas mensagens seguidas. Aguarde um minuto."});
+  if(rateLimited("send:"+String(user.id||user.email||""),30,60000)){recordSecurity(ctx,env,"rate_limit_send",{ip,path:"/send",method:request.method,email:maskEmail(user.email)});return jsonResponse(request,429,{ok:false,error:"Muitas mensagens seguidas. Aguarde um minuto."})}
   let body;
   try {
     body = await readJsonLimited(request,16384);
