@@ -147,3 +147,24 @@ como chamado novo, categoria whatsapp. Responder é dentro do SB Suporte via API
   conferir assinatura (comportamento anterior mantido para não quebrar a
   entrada) — agora isso gera alerta `webhook_secret_missing` até o
   secret ser configurado.
+
+## Mídia + transcrição (2026-12-19)
+- Cliente manda imagem/áudio/vídeo/documento/figurinha: webhook grava marcador
+  e metadados em `support_media` (RLS só suporte; base64 privado, nunca público).
+  Com `WHATSAPP_TOKEN`, Worker baixa da Meta (GET /{media-id} → url → download
+  Bearer, até 16 MB) e guarda o arquivo; central exibe imagem/vídeo, toca áudio
+  (player clicável) e baixa documento.
+- Áudio do cliente: transcrição automática com Workers AI Whisper
+  (`@cf/openai/whisper-large-v3-turbo`, binding `AI`, pt) ao baixar; texto fiel
+  aparece abaixo do player. Sem token/sem IA/falha: "Transcrição pendente/
+  indisponível" — nunca inventa texto.
+- Sem `WHATSAPP_TOKEN`: marcador claro na conversa ("Mídia pendente — token
+  ainda não configurado; arquivo ainda não baixado").
+- Atendente envia imagem/vídeo/documento pelo 📎 (legenda = texto do campo);
+  **áudio de saída não é enviado** (central recusa). `POST /send-media`
+  {to,name,caption,media_id}: com token sobe mídia na Meta e envia; sem token
+  registra na conversa marcada "[Não enviada — token do WhatsApp pendente]".
+- Menu ⋮ da conversa com ícones estilo ORC: Painel (círculo roxo i branco),
+  Transferir (setas opostas azul-marinho), Reativar agente (robô roxo),
+  Gerar protocolo (prancheta azul), Auditado (check duplo roxo),
+  Finalizar com pesquisa (estrela laranja), Finalizar (check+texto vermelhos).

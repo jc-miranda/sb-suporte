@@ -110,6 +110,9 @@ export default {
     if (url.pathname === "/send") {
       return sec(await handleSend(request, env, ctx));
     }
+    if (url.pathname === "/send-media") {
+      return sec(await handleSendMedia(request, env, ctx));
+    }
     if (url.pathname === "/enrollment") {
       return sec(await handleEnrollment(request, env, ctx));
     }
@@ -159,6 +162,7 @@ export default {
             message: extractText(msg),
             whatsapp_message_id: msg.id || null,
             quoted_whatsapp_message_id: (msg.context && msg.context.id) || null,
+            media: extractMedia(msg),
           });
         }
         // value.statuses (entregue/lido) são ignorados de propósito.
@@ -188,6 +192,10 @@ export default {
         // o erro fica no log do Worker.
         console.error("supabase insert failed", res.status, await res.text());
       } else {
+        if (row.media) {
+          try { await handleInboundMedia(row, env); }
+          catch (err) { console.error("media failed", String(err && err.message || err)); }
+        }
         try { await handleBot(row, env); }
         catch (err) { console.error("bot failed", String(err && err.message || err)); }
       }
@@ -614,6 +622,199 @@ async function handleSend(request, env, ctx) {
     id: waId,
     warning: saved ? null : "Mensagem enviada, mas não consegui gravar no histórico agora.",
   });
+}
+
+/* ---------- Mídia WhatsApp (receber/exibir/tocar + enviar anexo) ----------
+   Cliente: image/audio/video/document/sticker. Com WHATSAPP_TOKEN, baixa da
+   Meta (GET /{media-id} -> url -> download com Bearer), guarda base64 em
+   support_media (RLS só suporte) via RPC com segredo do Worker e, se áudio,
+   transcreve com Workers AI Whisper (binding AI) quando disponível.
+   Sem token: grava só o marcador/metadados — a central mostra "pendente".
+   Atendente: POST /send-media {to,name,caption,media_id} envia
+   imagem/vídeo/documento (NÃO áudio). Sem token, registra na conversa
+   marcada como não enviada. */
+function extractMedia(msg) {
+  const types = ["image","audio","video","document","sticker"];
+  if (!types.includes(msg.type)) return null;
+  const m = msg[msg.type] || {};
+  if (!m.id) return null;
+  return {
+    type: msg.type,
+    meta_media_id: String(m.id),
+    mime_type: m.mime_type || null,
+    filename: m.filename || null,
+    caption: m.caption || "",
+    voice: !!m.voice,
+  };
+}
+function bytesToBase64(bytes) {
+  let bin = "";
+  const chunk = 32768;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+function base64ToBytes(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+async function rpcWorker(env, fn, body) {
+  const res = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: {
+      apikey: env.SUPABASE_PUBLISHABLE_KEY,
+      Authorization: "Bearer " + env.SUPABASE_PUBLISHABLE_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ p_secret: env.WORKER_RPC_SECRET || "", ...body }),
+  });
+  if (!res.ok) throw new Error(fn + " " + res.status + " " + (await res.text()).slice(0, 200));
+  const txt = await res.text();
+  return txt ? JSON.parse(txt) : null;
+}
+async function transcribeAudio(env, base64) {
+  if (!env.AI || typeof env.AI.run !== "function") return null;
+  const out = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+    audio: base64, task: "transcribe", language: "pt", vad_filter: true,
+  });
+  const text = out && typeof out.text === "string" ? out.text.trim() : "";
+  return text || null;
+}
+async function handleInboundMedia(row, env) {
+  const media = row.media;
+  let dataBase64 = null, size = null, mime = media.mime_type, transcript = null;
+  let transcriptStatus = media.type === "audio" ? "pendente" : "nao_aplica";
+  if (env.WHATSAPP_TOKEN) {
+    const metaRes = await fetch("https://graph.facebook.com/v27.0/" + encodeURIComponent(media.meta_media_id), {
+      headers: { Authorization: "Bearer " + env.WHATSAPP_TOKEN },
+    });
+    const meta = await metaRes.json().catch(() => null);
+    if (!metaRes.ok || !meta || !meta.url) throw new Error("meta media " + metaRes.status);
+    mime = meta.mime_type || mime;
+    const dl = await fetch(meta.url, { headers: { Authorization: "Bearer " + env.WHATSAPP_TOKEN } });
+    if (!dl.ok) throw new Error("media download " + dl.status);
+    const buf = new Uint8Array(await dl.arrayBuffer());
+    if (buf.length > 16777216) throw new Error("media too large");
+    size = buf.length;
+    dataBase64 = bytesToBase64(buf);
+    if (media.type === "audio") {
+      try {
+        transcript = await transcribeAudio(env, dataBase64);
+        transcriptStatus = transcript ? "pronta" : "indisponivel";
+      } catch (err) {
+        console.error("transcribe failed", String(err && err.message || err));
+        transcriptStatus = "indisponivel";
+      }
+    }
+  }
+  await rpcWorker(env, "attach_whatsapp_media_v2", {
+    p_whatsapp_message_id: row.whatsapp_message_id,
+    p_meta_media_id: media.meta_media_id,
+    p_media_type: media.type,
+    p_mime_type: mime,
+    p_filename: media.filename,
+    p_size_bytes: size,
+    p_data_base64: dataBase64,
+    p_transcript: transcript,
+    p_transcript_status: transcriptStatus,
+  });
+}
+
+async function handleSendMedia(request, env, ctx) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request) });
+  if (request.method !== "POST") return jsonResponse(request, 405, { ok: false, error: "Método não permitido. Use POST." });
+  const origin = request.headers.get("Origin") || "";
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  if (origin && !ALLOWED_ORIGINS.has(origin)) { recordSecurity(ctx, env, "bad_origin", { ip, path: "/send-media", method: request.method }); return jsonResponse(request, 403, { ok: false, error: "Origem não permitida." }); }
+  const auth = request.headers.get("Authorization") || "";
+  const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!sessionToken) return jsonResponse(request, 401, { ok: false, error: "Faça login no SB Suporte para responder." });
+  let user;
+  try {
+    const meRes = await fetch(env.SUPABASE_URL + "/auth/v1/user", { headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + sessionToken } });
+    if (!meRes.ok) return jsonResponse(request, 401, { ok: false, error: "Sessão expirada. Saia e entre de novo no SB Suporte." });
+    user = await meRes.json();
+  } catch { return jsonResponse(request, 502, { ok: false, error: "Não consegui confirmar seu login agora. Tente de novo." }); }
+  if (!isSupportEmail(user && user.email)) return jsonResponse(request, 403, { ok: false, error: "Esta conta não tem permissão para atender pelo SB Suporte." });
+  if (rateLimited("send-media:" + String(user.id || user.email || ""), 20, 60000)) return jsonResponse(request, 429, { ok: false, error: "Muitos anexos seguidos. Aguarde um minuto." });
+  let body;
+  try { body = await readJsonLimited(request, 16384); } catch { return jsonResponse(request, 400, { ok: false, error: "Pedido inválido." }); }
+  const to = String(body.to || "").replace(/\D/g, "");
+  const contactName = String(body.name || "WhatsApp").trim().slice(0, 120) || "WhatsApp";
+  const captionText = String(body.caption || "").trim().slice(0, 1024);
+  const mediaId = String(body.media_id || "").trim();
+  if (to.length < 10 || to.length > 15) return jsonResponse(request, 400, { ok: false, error: "Número de WhatsApp inválido." });
+  if (!/^[0-9a-f-]{36}$/i.test(mediaId)) return jsonResponse(request, 400, { ok: false, error: "Anexo inválido." });
+  let media;
+  try { media = await rpcWorker(env, "get_support_media_v2", { p_media_id: mediaId }); }
+  catch (err) { console.error("get media failed", String(err && err.message || err)); return jsonResponse(request, 502, { ok: false, error: "Não consegui ler o anexo agora." }); }
+  if (!media || !media.data_base64) return jsonResponse(request, 400, { ok: false, error: "Anexo não encontrado." });
+  if (!["image","video","document"].includes(media.media_type)) {
+    return jsonResponse(request, 400, { ok: false, error: "Só dá para enviar imagem, vídeo ou documento. Áudio não é enviado pela central." });
+  }
+  const meta = (user && user.user_metadata) || {};
+  const assignee = String(meta.display_name || meta.full_name || meta.name || String(user.email || "").split("@")[0] || "Suporte").slice(0, 120);
+  const label = media.media_type === "image" ? "[imagem]" : media.media_type === "video" ? "[vídeo]" : "[documento" + (media.filename ? ": " + media.filename : "") + "]";
+  async function saveOutgoing(message, waId) {
+    const res = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/insert_whatsapp_outgoing", {
+      method: "POST",
+      headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + sessionToken, "content-type": "application/json" },
+      body: JSON.stringify({ p_name: contactName, p_contact: to, p_message: message, p_whatsapp_message_id: waId, p_assignee: assignee, p_status: "em_atendimento", p_quoted_text: null, p_quoted_whatsapp_message_id: null }),
+    });
+    if (!res.ok) { console.error("outgoing media insert failed", res.status, await res.text()); return false; }
+    try { await rpcWorker(env, "attach_media_to_ticket_v2", { p_whatsapp_message_id: waId, p_media_id: mediaId }); }
+    catch (err) { console.error("attach outgoing media failed", String(err && err.message || err)); }
+    return true;
+  }
+  if (!env.WHATSAPP_TOKEN) {
+    const waId = "local-" + mediaId;
+    const saved = await saveOutgoing(label + (captionText ? " " + captionText : "") + "\n[Não enviada — token do WhatsApp pendente]", waId);
+    if (!saved) return jsonResponse(request, 502, { ok: false, error: "Não consegui registrar o anexo na conversa." });
+    return jsonResponse(request, 200, { ok: true, id: null, warning: "Anexo registrado na conversa. Ainda não foi enviado: token do WhatsApp pendente." });
+  }
+  // Sobe a mídia para a Meta e envia pelo id.
+  let graphMediaId;
+  try {
+    const bytes = base64ToBytes(media.data_base64);
+    const form = new FormData();
+    form.append("messaging_product", "whatsapp");
+    form.append("type", media.mime_type || "application/octet-stream");
+    form.append("file", new Blob([bytes], { type: media.mime_type || "application/octet-stream" }), media.filename || ("anexo." + media.media_type));
+    const up = await fetch("https://graph.facebook.com/v27.0/" + WHATSAPP_PHONE_NUMBER_ID + "/media", {
+      method: "POST", headers: { Authorization: "Bearer " + env.WHATSAPP_TOKEN }, body: form,
+    });
+    const upBody = await up.json().catch(() => null);
+    if (!up.ok || !upBody || !upBody.id) {
+      const msg = upBody && upBody.error && upBody.error.message;
+      return jsonResponse(request, 502, { ok: false, error: "O WhatsApp recusou o anexo" + (msg ? ": " + msg : ".") });
+    }
+    graphMediaId = upBody.id;
+  } catch (err) {
+    console.error("media upload failed", String(err && err.message || err));
+    return jsonResponse(request, 502, { ok: false, error: "Não consegui enviar o anexo agora. Tente de novo." });
+  }
+  const mediaObj = { id: graphMediaId };
+  if (captionText && media.media_type !== "document") mediaObj.caption = captionText;
+  if (media.media_type === "document") { if (captionText) mediaObj.caption = captionText; if (media.filename) mediaObj.filename = media.filename; }
+  let graphRes, graphBody;
+  try {
+    graphRes = await fetch("https://graph.facebook.com/v27.0/" + WHATSAPP_PHONE_NUMBER_ID + "/messages", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + env.WHATSAPP_TOKEN, "content-type": "application/json" },
+      body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to, type: media.media_type, [media.media_type]: mediaObj }),
+    });
+    graphBody = await graphRes.json().catch(() => null);
+  } catch { return jsonResponse(request, 502, { ok: false, error: "Não consegui falar com o WhatsApp agora." }); }
+  if (!graphRes.ok) {
+    const msg = graphBody && graphBody.error && graphBody.error.message;
+    return jsonResponse(request, 502, { ok: false, error: "O WhatsApp recusou o envio" + (msg ? ": " + msg : ".") });
+  }
+  const waId = graphBody && graphBody.messages && graphBody.messages[0] && graphBody.messages[0].id || ("local-" + mediaId);
+  const saved = await saveOutgoing(label + (captionText ? " " + captionText : ""), waId);
+  return jsonResponse(request, 200, { ok: true, id: waId, warning: saved ? null : "Anexo enviado, mas não consegui gravar no histórico agora." });
 }
 
 function extractText(msg) {

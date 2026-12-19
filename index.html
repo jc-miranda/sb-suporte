@@ -607,11 +607,24 @@
   .chatComposer textarea::placeholder{color:#9ca3af}
   .chatComposer textarea:focus{border-color:var(--app-violet);box-shadow:0 0 0 3px rgba(124,58,237,.16)}
   .chatComposer .btn{flex:none;justify-content:center;padding:12px 20px;border-radius:14px}
+  .attachBtn{flex:none;width:48px;height:48px;border-radius:14px;border:1.5px solid var(--app-line);background:#f5f3ff;font-size:1.25rem;cursor:pointer}
+  .attachBtn:hover{background:#ede9fe}
+  .mediaBox{margin:4px 0 6px;max-width:min(340px,78vw)}
+  .mediaBox img,.mediaBox video{max-width:100%;border-radius:12px;display:block}
+  .mediaBox audio{width:min(300px,72vw);display:block}
+  .mediaPending{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:8px 10px;font-size:.88rem;font-weight:650}
+  .mediaDoc{display:inline-flex;gap:8px;align-items:center;background:#eef2ff;color:#3730a3;border-radius:10px;padding:9px 11px;font-weight:750;text-decoration:none;word-break:break-all}
+  .transcript{margin-top:7px;background:rgba(124,58,237,.08);border-left:3px solid #7c3aed;border-radius:8px;padding:8px 10px;font-size:.92rem;line-height:1.45;white-space:pre-wrap}
+  .transcript b{display:block;font-size:.75rem;letter-spacing:.05em;text-transform:uppercase;color:#6d28d9;margin-bottom:3px}
+  .transcriptPending{margin-top:7px;color:#6b7280;font-size:.88rem;font-style:italic}
   .chatDotsWrap{position:relative;flex:none}
   .chatDots{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--app-line);background:#fff;color:#4b4560;font-size:1.25rem;font-weight:900;cursor:pointer;line-height:1}
   .chatDots:hover,.chatDots[aria-expanded="true"]{background:#ede9fe;color:var(--app-violet-2)}
   .chatMenu{position:absolute;top:50px;right:0;width:min(300px,86vw);background:#fff;border:1px solid var(--app-line);border-radius:16px;box-shadow:0 18px 44px rgba(30,27,46,.22);padding:8px;z-index:80}
-  .chatMenu button{display:block;width:100%;text-align:left;border:0;background:none;cursor:pointer;font:inherit;font-weight:750;color:#26203d;padding:11px 12px;border-radius:11px}
+  .chatMenu button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;border:0;background:none;cursor:pointer;font:inherit;font-weight:750;color:#26203d;padding:11px 12px;border-radius:11px}
+  .chatMenu .cmIco{flex:0 0 20px;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center}
+  .chatMenu .cmIco svg{width:20px;height:20px;display:block}
+  .chatMenu .cmTxt{flex:1;min-width:0}
   .chatMenu button:hover{background:#f5f3ff}
   .chatMenu button small{display:block;font-weight:600;color:var(--app-muted);font-size:.8rem;margin-top:2px;line-height:1.35}
   .chatMenu button.danger{color:#dc2626}
@@ -1258,14 +1271,14 @@
       <div class="chatDotsWrap">
         <button class="chatDots" id="chatDots" type="button" aria-label="Opções da conversa" aria-haspopup="menu" aria-expanded="false">⋮</button>
         <div class="chatMenu hidden" id="chatMenu" role="menu" aria-label="Opções da conversa">
-          <button type="button" role="menuitem" data-menu-act="panel">Painel do cliente</button>
-          <button type="button" role="menuitem" data-menu-act="transfer">Transferir</button>
+          <button type="button" role="menuitem" data-menu-act="panel"><span class="cmIco" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#7c3aed"/><circle cx="12" cy="8" r="1.6" fill="#fff"/><rect x="10.7" y="11" width="2.6" height="6.2" rx="1.3" fill="#fff"/></svg></span><span class="cmTxt">Painel do cliente</span></button>
+          <button type="button" role="menuitem" data-menu-act="transfer"><span class="cmIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#1e2a5a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13"/><path d="M13.5 4.5 17 8l-3.5 3.5"/><path d="M20 16H7"/><path d="M10.5 12.5 7 16l3.5 3.5"/></svg></span><span class="cmTxt">Transferir</span></button>
           <div class="transferList hidden" id="transferList"></div>
-          <button type="button" role="menuitem" data-menu-act="reactivate">Reativar agente</button>
-          <button type="button" role="menuitem" data-menu-act="protocol">Gerar protocolo</button>
-          <button type="button" role="menuitem" data-menu-act="audit">Auditado<small>Registra que você conferiu e considerou tudo atendido.</small></button>
-          <button type="button" role="menuitem" data-menu-act="finish-rating">Finalizar com pesquisa<small>Finaliza e envia a pesquisa de satisfação.</small></button>
-          <button type="button" role="menuitem" class="danger" data-menu-act="finish">Finalizar</button>
+          <button type="button" role="menuitem" data-menu-act="reactivate"><span class="cmIco" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="11" rx="3" fill="#7c3aed"/><rect x="11" y="3.5" width="2" height="4" rx="1" fill="#7c3aed"/><circle cx="12" cy="3.2" r="1.7" fill="#7c3aed"/><rect x="2.2" y="11.5" width="2.2" height="4.5" rx="1.1" fill="#7c3aed"/><rect x="19.6" y="11.5" width="2.2" height="4.5" rx="1.1" fill="#7c3aed"/><circle cx="9" cy="13.2" r="1.7" fill="#fff"/><circle cx="15" cy="13.2" r="1.7" fill="#fff"/><rect x="9" y="16.3" width="6" height="1.7" rx=".85" fill="#fff"/></svg></span><span class="cmTxt">Reativar agente</span></button>
+          <button type="button" role="menuitem" data-menu-act="protocol"><span class="cmIco" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2.5" fill="#2563eb"/><rect x="8.5" y="2.2" width="7" height="4" rx="1.6" fill="#1d4ed8"/><rect x="8" y="9" width="8" height="2" rx="1" fill="#fff"/><rect x="8" y="13" width="8" height="2" rx="1" fill="#fff"/><rect x="8" y="17" width="5" height="2" rx="1" fill="#fff"/></svg></span><span class="cmTxt">Gerar protocolo</span></button>
+          <button type="button" role="menuitem" data-menu-act="audit"><span class="cmIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#7c3aed" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 13.5 6 17 12.5 7.5"/><path d="M10 16.8 11.8 18.5 21 6"/></svg></span><span class="cmTxt">Auditado<small>Registra que você conferiu e considerou tudo atendido.</small></span></button>
+          <button type="button" role="menuitem" data-menu-act="finish-rating"><span class="cmIco" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.5l-5.9 3.1 1.2-6.5L2.5 9.5l6.6-.9z" fill="#f97316"/></svg></span><span class="cmTxt">Finalizar com pesquisa<small>Finaliza e envia a pesquisa de satisfação.</small></span></button>
+          <button type="button" role="menuitem" class="danger" data-menu-act="finish"><span class="cmIco" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#dc2626" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.8 9.5 18 20 6.5"/></svg></span><span class="cmTxt">Finalizar</span></button>
         </div>
       </div>
       <button class="chatCloseX" id="chatClose" type="button" aria-label="Fechar conversa">
@@ -1294,6 +1307,8 @@
       <button type="button" class="acceptBtn" id="chatAcceptBtn">✓ Aceitar conversa</button>
     </div>
     <form class="chatComposer" id="chatForm">
+      <button class="attachBtn" id="chatAttachBtn" type="button" aria-label="Enviar imagem, vídeo ou documento" title="Enviar imagem, vídeo ou documento">📎</button>
+      <input id="chatAttachInput" type="file" class="hidden" accept="image/*,video/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" aria-label="Escolher imagem, vídeo ou documento" />
       <textarea id="chatInput" rows="2" maxlength="4096" placeholder="Escreva sua resposta…" aria-label="Mensagem para enviar no WhatsApp"></textarea>
       <button class="btn solid" id="chatSend" type="submit">Enviar</button>
     </form>
@@ -3097,8 +3112,12 @@
       var checks = out ? '<span class="bChecks" aria-hidden="true">✓✓</span>' : "";
       var replyHtml = !out
         ? '<button type="button" class="replyBtn" data-reply-id="' + esc(r.id) + '">↩ Responder citando</button>' : "";
+      var mediaHtml = (r.media_id || r.media_type)
+        ? '<div class="mediaBox" data-media-box="' + esc(r.media_id || "") + '" data-media-type="' + esc(r.media_type || "") + '"><div class="mediaPending">⏳ Carregando mídia…</div></div>' : "";
+      var displayMsg = String(r.message || "");
+      if (r.media_type) displayMsg = displayMsg.replace(/^\[(imagem|áudio|vídeo|documento[^\]]*|figurinha)\]\s*/i, "");
       return '<div class="bubbleRow '+(out?"out":"in")+'">' + nameHtml + '<div class="bubble">' +
-        quoteHtml + highlightText(r.message || "", term) + ratingNote +
+        quoteHtml + mediaHtml + (displayMsg ? highlightText(displayMsg, term) : "") + ratingNote +
         '<span class="bMeta">' + esc(time) + checks + "</span></div>" + replyHtml + "</div>";
     }).join("");
     Array.prototype.forEach.call(hist.querySelectorAll("[data-reply-id]"), function(btn){
@@ -3110,8 +3129,111 @@
         $("chatInput").focus();
       });
     });
+    loadMediaBoxes(hist);
     if (!keepScroll || nearBottom) hist.scrollTop = hist.scrollHeight;
     renderChatActions(rows);
+  }
+
+  var mediaUrlCache = {};
+  function mediaBlobUrl(m){
+    if (mediaUrlCache[m.id]) return mediaUrlCache[m.id];
+    var bin = atob(m.data_base64 || "");
+    var bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([bytes], {type: m.mime_type || "application/octet-stream"}));
+    mediaUrlCache[m.id] = url;
+    return url;
+  }
+  function loadMediaBoxes(hist){
+    var boxes = Array.prototype.slice.call(hist.querySelectorAll("[data-media-box]"));
+    var ids = boxes.map(function(b){ return b.getAttribute("data-media-box"); }).filter(Boolean);
+    if (!boxes.length) return;
+    if (!ids.length){
+      boxes.forEach(function(b){ b.innerHTML = '<div class="mediaPending">⏳ Mídia pendente — token do WhatsApp ainda não configurado; o arquivo ainda não foi baixado.</div>'; });
+      return;
+    }
+    sb.from("support_media")
+      .select("id,media_type,mime_type,filename,size_bytes,has_data,transcript,transcript_status")
+      .in("id", ids)
+      .then(function(r){
+        if (r.error) throw r.error;
+        var byId = {};
+        (r.data || []).forEach(function(m){ byId[m.id] = m; });
+        var needData = (r.data || []).filter(function(m){ return m.has_data; }).map(function(m){ return m.id; });
+        var dataPromise = needData.length
+          ? sb.from("support_media").select("id,data_base64").in("id", needData)
+          : Promise.resolve({data: []});
+        return dataPromise.then(function(dr){
+          if (dr.error) throw dr.error;
+          (dr.data || []).forEach(function(d){ if (byId[d.id]) byId[d.id].data_base64 = d.data_base64; });
+          boxes.forEach(function(box){
+            var m = byId[box.getAttribute("data-media-box")];
+            if (!m || !m.has_data || !m.data_base64){
+              var pend = '<div class="mediaPending">⏳ Mídia pendente — token do WhatsApp ainda não configurado; o arquivo ainda não foi baixado.</div>';
+              if (m && m.media_type === "audio") pend += '<div class="transcriptPending">Transcrição pendente — aparece aqui quando o áudio baixar.</div>';
+              box.innerHTML = pend;
+              return;
+            }
+            var url = mediaBlobUrl(m);
+            if (m.media_type === "image" || m.media_type === "sticker"){
+              box.innerHTML = '<a href="' + url + '" target="_blank" rel="noopener"><img src="' + url + '" alt="Imagem enviada na conversa" loading="lazy" /></a>';
+            } else if (m.media_type === "video"){
+              box.innerHTML = '<video controls preload="metadata" src="' + url + '"></video>';
+            } else if (m.media_type === "audio"){
+              var tr = m.transcript
+                ? '<div class="transcript"><b>Transcrição</b>' + esc(m.transcript) + "</div>"
+                : '<div class="transcriptPending">Transcrição ' + (m.transcript_status === "indisponivel" ? "indisponível no momento" : "pendente") + ' — sem inventar texto.</div>';
+              box.innerHTML = '<audio controls preload="metadata" src="' + url + '" aria-label="Áudio do cliente, toque para escutar"></audio>' + tr;
+            } else {
+              box.innerHTML = '<a class="mediaDoc" href="' + url + '" download="' + esc(m.filename || "documento") + '">📄 ' + esc(m.filename || "Baixar documento") + "</a>";
+            }
+          });
+        });
+      })
+      .catch(function(){
+        boxes.forEach(function(b){ b.innerHTML = '<div class="mediaPending">Não consegui carregar esta mídia agora.</div>'; });
+      });
+  }
+  function sendAttachment(file){
+    if (!chatPhone || chatSending) return;
+    var type = file.type.indexOf("image/") === 0 ? "image"
+      : file.type.indexOf("video/") === 0 ? "video"
+      : file.type.indexOf("audio/") === 0 ? "audio" : "document";
+    if (type === "audio"){ chatError("Áudio não é enviado pela central. Envie imagem, vídeo ou documento."); return; }
+    if (file.size > 16 * 1024 * 1024){ chatError("Arquivo muito grande (máximo 16 MB)."); return; }
+    chatError("");
+    chatSending = true;
+    var btn = $("chatAttachBtn"); btn.disabled = true;
+    var caption = $("chatInput").value.trim();
+    file.arrayBuffer().then(function(buf){
+      var bytes = new Uint8Array(buf), bin = "";
+      for (var i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+      return sb.from("support_media").insert({
+        media_type: type, mime_type: file.type || "application/octet-stream",
+        filename: file.name, size_bytes: file.size, data_base64: btoa(bin),
+        transcript_status: "nao_aplica"
+      }).select("id").single();
+    }).then(function(r){
+      if (r.error) throw r.error;
+      return sb.auth.getSession().then(function(sr){
+        var session = sr.data && sr.data.session;
+        if (!session) throw new Error("Sessão expirada. Saia e entre de novo no SB Suporte.");
+        return fetch(SEND_URL.replace(/\/send$/, "/send-media"), {
+          method: "POST",
+          headers: {"Authorization": "Bearer " + session.access_token, "Content-Type": "application/json"},
+          body: JSON.stringify({to: chatPhone, name: chatName, caption: caption, media_id: r.data.id})
+        });
+      });
+    }).then(function(res){
+      return res.json().catch(function(){ return null; }).then(function(data){
+        if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || "Não consegui enviar o anexo agora.");
+        $("chatInput").value = "";
+        toast(data.warning || "Anexo enviado ✓");
+        return loadQueues(false);
+      });
+    }).then(function(){ renderChat(false); })
+    .catch(function(err){ chatError(String(err && err.message || "Não consegui enviar o anexo agora.")); })
+    .then(function(){ chatSending = false; btn.disabled = false; });
   }
   function syncQuoteBar(){
     var bar = $("chatQuoteBar");
@@ -3297,6 +3419,11 @@
       ev.preventDefault();
       $("chatForm").requestSubmit();
     }
+  });
+  $("chatAttachBtn").addEventListener("click", function(){ $("chatAttachInput").click(); });
+  $("chatAttachInput").addEventListener("change", function(){
+    if (this.files && this.files[0]) sendAttachment(this.files[0]);
+    this.value = "";
   });
   $("chatForm").addEventListener("submit", function(ev){
     ev.preventDefault();
