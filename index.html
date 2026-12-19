@@ -458,6 +458,47 @@
   .saverOverlay{position:fixed;inset:0;z-index:190;display:grid;place-items:center;background:#120e24;color:#ede9fe;text-align:center;cursor:pointer}
   .saverClock{font-family:"Sora",sans-serif;font-size:4rem;font-weight:800}
   .menuCard.wide{width:min(560px,100%)}
+
+  /* Meu Perfil em tela grande, estilo ORC: pagina inteira, nao modal estreito */
+  .menuOverlay.perfilFull{padding:0;background:#eef0f5;backdrop-filter:none;place-items:stretch}
+  .menuCard.perfilPage{width:100%;max-width:none;max-height:none;height:100dvh;overflow:auto;background:#eef0f5;border-radius:0;box-shadow:none;padding:0}
+  .menuCard.perfilPage .menuCloseX{top:18px;right:22px;background:#ffffff;box-shadow:0 2px 10px rgba(30,27,46,.08);z-index:3}
+  .perfilPageWrap{width:min(1320px,100%);margin:0 auto;padding:34px clamp(18px,3vw,42px) 56px}
+  .perfilPageHead{margin:0 56px 24px 0}
+  .perfilPageHead h3{font-size:1.75rem;margin:0 0 5px}
+  .perfilPageHead .menuSub{margin:0}
+  .perfilLayout{display:grid;grid-template-columns:370px minmax(0,1fr);gap:22px;align-items:start}
+  .perfilSideCard,.perfilMainCard{background:#ffffff;border:1px solid var(--app-line);border-radius:14px;box-shadow:0 2px 10px rgba(30,27,46,.04)}
+  .perfilSideCard{padding:34px 28px 24px;text-align:center}
+  .perfilSideCard .profileHead{display:block;margin:0 0 24px}
+  .perfilSideCard .profileHead .avatar{width:112px;height:112px;font-size:2.2rem;margin:0 auto 16px}
+  .perfilSideCard #perfilHeadName{font-size:1.28rem!important}
+  .perfilSideCard .infoGrid{border:0;border-radius:0;margin:0 -28px 8px;text-align:left}
+  .perfilSideCard .infoRow{padding:13px 28px}
+  .perfilSideCard .infoRow:first-child{border-top:1px solid var(--app-line)}
+  .perfilSideCard .infoRow:last-child{border-bottom:1px solid var(--app-line)}
+  .perfilSideCard .quickGrid{grid-template-columns:1fr;gap:2px;margin:14px -12px 0;text-align:left}
+  .perfilSideCard .quickBtn{border:0;border-radius:10px;padding:12px 14px;background:transparent}
+  .perfilSideCard .quickBtn:hover{background:#f5f3ff}
+  .perfilMainCard{padding:28px clamp(20px,3vw,36px) 30px}
+  .perfilMainCard h4{margin:0 0 22px;font-size:1.08rem;color:#374151}
+  .perfilMainCard h4.perfilSectionTitle{margin-top:30px;padding-top:26px;border-top:1px solid var(--app-line)}
+  .perfilFields{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+  .perfilFields .mField{min-width:0}
+  .perfilMainCard .settingRow{padding:4px 0 18px}
+  .perfilMainCard .menuActions{justify-content:flex-start;margin-top:8px}
+  .perfilMainCard .menuActions .btn{flex:0 0 auto;min-width:150px}
+  @media(max-width:900px){
+    .perfilLayout{grid-template-columns:1fr}
+    .perfilSideCard{padding-top:28px}
+  }
+  @media(max-width:620px){
+    .perfilPageWrap{padding:24px 14px 42px}
+    .perfilFields{grid-template-columns:1fr}
+    .perfilMainCard .menuActions .btn{flex:1;min-width:0}
+    .perfilSideCard .infoGrid{margin-left:-20px;margin-right:-20px}
+    .perfilSideCard .infoRow{padding-left:20px;padding-right:20px}
+  }
   @media(max-width:560px){.quickGrid{grid-template-columns:1fr}}
   .cardSide{margin-left:auto;text-align:right;flex:none;display:grid;justify-items:end;gap:5px}
   .cardSide .when{color:#9ca3af;font-size:.82rem;font-weight:600;white-space:nowrap}
@@ -522,7 +563,7 @@
   .chatBack:hover{background:#ede9fe}
   .chatBack svg{width:17px;height:17px}
   .chatHead{
-    display:flex;align-items:center;gap:13px;padding:16px 58px 14px 20px;
+    display:flex;align-items:center;gap:13px;padding:16px 20px 14px;
     border-bottom:1px solid var(--app-line);background:#ffffff;flex:none;min-width:0;
   }
   .chatHead .avatar{width:46px;height:46px;font-size:.98rem}
@@ -532,7 +573,7 @@
   .chatWho{flex:1}
   .chatNameRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .waSeal{display:inline-flex;align-items:center;gap:5px;background:#dcfce7;color:#15803d;font-size:.72rem;font-weight:800;letter-spacing:.03em;text-transform:uppercase;padding:4px 9px;border-radius:999px;white-space:nowrap}
-  .waSeal svg{width:13px;height:13px}
+  .waSeal svg{width:16px;height:16px;flex:none}
   .chatHeadBtns{display:flex;gap:8px;flex:none;flex-wrap:wrap;justify-content:flex-end}
   .chatHeadBtn{display:inline-flex;align-items:center;gap:7px;cursor:pointer;background:#f5f3ff;border:1.5px solid #ddd6fe;color:var(--app-violet-2);border-radius:999px;padding:9px 14px;font-weight:800;font-size:.86rem}
   .chatHeadBtn:hover,.chatHeadBtn[aria-expanded="true"]{background:#ede9fe}
@@ -547,8 +588,8 @@
   .bubble mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
   .ratingNote{display:block;margin-top:7px;background:#fef9c3;color:#854d0e;border-radius:9px;padding:6px 9px;font-size:.8rem;font-weight:800}
   .chatCloseX{
-    position:absolute;top:14px;right:14px;width:40px;height:40px;min-height:40px;display:grid;place-items:center;
-    background:#f3f4f6;border:0;border-radius:50%;color:#6b7280;cursor:pointer;padding:0;
+    flex:none;width:42px;height:42px;min-height:42px;display:grid;place-items:center;
+    background:#f3f4f6;border:1.5px solid var(--app-line);border-radius:50%;color:#6b7280;cursor:pointer;padding:0;
   }
   .chatCloseX:hover{background:#ede9fe;color:var(--app-violet-2)}
   .chatCloseX svg{width:19px;height:19px}
@@ -680,7 +721,7 @@
     .chatOverlay{inset:0;z-index:95}
     .chatCard{width:100%;height:100dvh;border-radius:0}
     .chatHistory{padding:14px}
-    .chatHead{flex-wrap:wrap;padding-right:58px}
+    .chatHead{flex-wrap:wrap;padding-right:20px}
     .chatHeadBtns{width:100%;justify-content:flex-start}
     .chatTools{padding:12px 14px}
     .bubble{max-width:88%}
@@ -1134,74 +1175,92 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
     </button>
 
-    <!-- Meu Perfil -->
+    <!-- Meu Perfil: tela grande estilo ORC -->
     <form id="panelPerfil" class="hidden">
-      <h3 id="menuTitlePerfil">Meu Perfil</h3>
-      <p class="menuSub">Sua conta na central de atendimento da SB Idiomas.</p>
-      <div id="perfilError" class="menuError hidden" role="alert"></div>
-      <div class="profileHead">
-        <span class="avatar" id="perfilAvatar">?</span>
-        <div><div class="who" id="perfilHeadName" style="font-weight:800;font-size:1.15rem">—</div>
-        <span class="roleSeal">Suporte</span></div>
-      </div>
-      <div class="infoGrid">
-        <div class="infoRow"><span class="k">Usuário</span><span class="v" id="infoUsuario">—</span></div>
-        <div class="infoRow"><span class="k">Empresa</span><span class="v" id="infoEmpresa">SB Idiomas</span></div>
-        <div class="infoRow"><span class="k">Conta desde</span><span class="v" id="infoDesde">—</span></div>
-        <div class="infoRow"><span class="k">Último acesso</span><span class="v" id="infoUltimo">—</span></div>
-      </div>
-      <div class="quickGrid">
-        <button class="quickBtn" type="button" id="qaSenha">🔑 Alterar senha</button>
-        <button class="quickBtn" type="button" id="qaEquipe">👥 Gerenciar equipe</button>
-        <button class="quickBtn" type="button" id="qaEmpresa">🏫 Dados da empresa</button>
-        <button class="quickBtn sair" type="button" id="qaSair">↩ Sair</button>
-      </div>
-      <div class="mField">
-        <label for="perfilNome">Nome</label>
-        <input id="perfilNome" type="text" autocomplete="given-name" placeholder="Seu nome" required />
-      </div>
-      <div class="mField">
-        <label for="perfilSobrenome">Sobrenome</label>
-        <input id="perfilSobrenome" type="text" autocomplete="family-name" placeholder="Seu sobrenome" />
-      </div>
-      <div class="mField">
-        <label for="perfilUsuario">Usuário (login)</label>
-        <input id="perfilUsuario" type="text" disabled />
-        <div class="mHint">O usuário não pode ser alterado.</div>
-      </div>
-      <div class="mField">
-        <label for="perfilEmail">E-mail pessoal</label>
-        <input id="perfilEmail" type="email" autocomplete="email" placeholder="voce@email.com" />
-        <div class="mHint">Só para contato. Seu login continua sendo o usuário acima.</div>
-      </div>
-      <div class="mField">
-        <label for="perfilBloqueio">Bloqueio automático</label>
-        <select id="perfilBloqueio">
-          <option value="0">Desligado</option><option value="1">1 minuto</option>
-          <option value="2">2 minutos</option><option value="5">5 minutos</option>
-          <option value="10">10 minutos</option><option value="15">15 minutos</option>
-          <option value="30">30 minutos</option>
-        </select>
-        <div class="mHint">Sem mexer na tela, a central bloqueia e pede sua senha.</div>
-      </div>
-      <div class="settingRow">
-        <div class="settingTxt"><div class="t">Descanso de tela</div>
-        <div class="d">Após 2 minutos parado, mostra o relógio da SB. Clique para voltar.</div></div>
-        <label class="switch"><input type="checkbox" id="perfilDescanso" aria-label="Descanso de tela" /><span class="track"></span></label>
-      </div>
-      <div class="mField" style="margin-top:15px">
-        <label for="perfilSenha">Nova senha</label>
-        <input id="perfilSenha" type="password" autocomplete="new-password" minlength="10" placeholder="Deixe em branco para manter a atual" />
-        <div class="mHint">Mínimo de 10 caracteres. Preencha só se quiser trocar a senha.</div>
-      </div>
-      <div class="mField">
-        <label for="perfilSenha2">Confirmar nova senha</label>
-        <input id="perfilSenha2" type="password" autocomplete="new-password" minlength="10" placeholder="Repita a nova senha" />
-      </div>
-      <div id="perfilSaveError" class="menuError hidden" role="alert"></div>
-      <div class="menuActions">
-        <button class="btn" type="button" data-menu-close>Cancelar</button>
-        <button class="btn solid" id="perfilSave" type="submit">SALVAR</button>
+      <div class="perfilPageWrap">
+        <div class="perfilPageHead">
+          <h3 id="menuTitlePerfil">Meu perfil</h3>
+          <p class="menuSub">Sua conta na central de atendimento da SB Idiomas.</p>
+        </div>
+        <div id="perfilError" class="menuError hidden" role="alert"></div>
+        <div class="perfilLayout">
+          <section class="perfilSideCard" aria-label="Resumo da conta">
+            <div class="profileHead">
+              <span class="avatar" id="perfilAvatar">?</span>
+              <div><div class="who" id="perfilHeadName" style="font-weight:800">—</div>
+              <span class="roleSeal">Suporte</span></div>
+            </div>
+            <div class="infoGrid">
+              <div class="infoRow"><span class="k">Usuário</span><span class="v" id="infoUsuario">—</span></div>
+              <div class="infoRow"><span class="k">Empresa</span><span class="v" id="infoEmpresa">SB Idiomas</span></div>
+              <div class="infoRow"><span class="k">Conta desde</span><span class="v" id="infoDesde">—</span></div>
+              <div class="infoRow"><span class="k">Último acesso</span><span class="v" id="infoUltimo">—</span></div>
+            </div>
+            <div class="quickGrid">
+              <button class="quickBtn" type="button" id="qaSenha">🔑 Alterar senha</button>
+              <button class="quickBtn" type="button" id="qaEquipe">👥 Gerenciar equipe</button>
+              <button class="quickBtn" type="button" id="qaEmpresa">🏫 Dados da empresa</button>
+              <button class="quickBtn sair" type="button" id="qaSair">↩ Sair</button>
+            </div>
+          </section>
+
+          <section class="perfilMainCard" aria-label="Dados pessoais">
+            <h4>Dados pessoais</h4>
+            <div class="perfilFields">
+              <div class="mField">
+                <label for="perfilNome">Nome</label>
+                <input id="perfilNome" type="text" autocomplete="given-name" placeholder="Seu nome" required />
+              </div>
+              <div class="mField">
+                <label for="perfilSobrenome">Sobrenome</label>
+                <input id="perfilSobrenome" type="text" autocomplete="family-name" placeholder="Seu sobrenome" />
+              </div>
+              <div class="mField">
+                <label for="perfilEmail">E-mail pessoal</label>
+                <input id="perfilEmail" type="email" autocomplete="email" placeholder="voce@email.com" />
+                <div class="mHint">Só para contato. Seu login continua sendo o usuário ao lado.</div>
+              </div>
+              <div class="mField">
+                <label for="perfilUsuario">Usuário (login)</label>
+                <input id="perfilUsuario" type="text" disabled />
+                <div class="mHint">O usuário não pode ser alterado.</div>
+              </div>
+            </div>
+
+            <h4 class="perfilSectionTitle">Segurança e preferências</h4>
+            <div class="perfilFields">
+              <div class="mField">
+                <label for="perfilBloqueio">Bloqueio automático</label>
+                <select id="perfilBloqueio">
+                  <option value="0">Desligado</option><option value="1">1 minuto</option>
+                  <option value="2">2 minutos</option><option value="5">5 minutos</option>
+                  <option value="10">10 minutos</option><option value="15">15 minutos</option>
+                  <option value="30">30 minutos</option>
+                </select>
+                <div class="mHint">Sem mexer na tela, a central bloqueia e pede sua senha.</div>
+              </div>
+              <div class="settingRow">
+                <div class="settingTxt"><div class="t">Descanso de tela</div>
+                <div class="d">Após 2 minutos parado, mostra o relógio da SB. Clique para voltar.</div></div>
+                <label class="switch"><input type="checkbox" id="perfilDescanso" aria-label="Descanso de tela" /><span class="track"></span></label>
+              </div>
+              <div class="mField">
+                <label for="perfilSenha">Nova senha</label>
+                <input id="perfilSenha" type="password" autocomplete="new-password" minlength="10" placeholder="Deixe em branco para manter a atual" />
+                <div class="mHint">Mínimo de 10 caracteres. Preencha só se quiser trocar a senha.</div>
+              </div>
+              <div class="mField">
+                <label for="perfilSenha2">Confirmar nova senha</label>
+                <input id="perfilSenha2" type="password" autocomplete="new-password" minlength="10" placeholder="Repita a nova senha" />
+              </div>
+            </div>
+            <div id="perfilSaveError" class="menuError hidden" role="alert"></div>
+            <div class="menuActions">
+              <button class="btn solid" id="perfilSave" type="submit">SALVAR</button>
+              <button class="btn" type="button" data-menu-close>Cancelar</button>
+            </div>
+          </section>
+        </div>
       </div>
     </form>
 
@@ -1296,7 +1355,7 @@
       </button>
       <div class="avatar" id="chatAvatar">?</div>
       <div class="chatWho">
-        <div class="chatNameRow"><span class="who" id="chatWhoName">Conversa</span><span class="waSeal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21l1.65-3.8a9 9 0 1 1 3.4 2.9L3 21"/></svg>WhatsApp</span></div>
+        <div class="chatNameRow"><span class="who" id="chatWhoName">Conversa</span><span class="waSeal"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#25d366" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.9-4.45 9.9-9.91C21.95 6.45 17.5 2 12.04 2z"/><path fill="#fff" d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.47-1.76-1.65-2.06-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.5 0 1.47 1.07 2.89 1.22 3.09.15.2 2.11 3.22 5.1 4.51.71.31 1.27.49 1.7.63.72.23 1.37.2 1.88.12.57-.09 1.76-.72 2.01-1.42.25-.7.25-1.29.17-1.42-.07-.13-.27-.2-.57-.35z"/></svg>WhatsApp</span></div>
         <div class="sub" id="chatWhoSub">WhatsApp</div>
       </div>
       <div class="chatHeadBtns">
@@ -1954,7 +2013,9 @@
     $("panelEmpresa").classList.toggle("hidden", which !== "empresa");
     $("panelConfig").classList.toggle("hidden", which !== "config");
     $("panelEquipe").classList.toggle("hidden", which !== "equipe");
-    document.querySelector(".menuCard").classList.toggle("wide", which === "perfil" || which === "equipe");
+    document.querySelector(".menuCard").classList.toggle("wide", which === "equipe");
+    document.querySelector(".menuCard").classList.toggle("perfilPage", which === "perfil");
+    $("menuOverlay").classList.toggle("perfilFull", which === "perfil");
     $("menuOverlay").setAttribute("aria-labelledby", titles[which]);
     panelError("perfilError", ""); panelError("empresaError", ""); panelError("equipeError", "");
     if (which === "perfil"){
