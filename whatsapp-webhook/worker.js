@@ -1,0 +1,516 @@
+// SB Suporte — ponte WhatsApp Cloud API <-> support_tickets
+// GET  /       : verificação do webhook da Meta (hub.challenge)
+// POST /       : mensagens recebidas viram chamados na fila Conversas
+// POST /send   : atendente logado responde pelo SB Suporte (sem WhatsApp Web)
+//                exige Authorization: Bearer <sessão Supabase> de conta de suporte
+//                e o secret WHATSAPP_TOKEN configurado neste Worker.
+
+const WHATSAPP_PHONE_NUMBER_ID = "1484661791404478";
+const ALLOWED_ORIGINS = new Set([
+  "https://sb-suporte.pages.dev",
+]);
+const SUPPORT_EMAILS = new Set([
+  "joao.prof@sbidiomas.edu.br",
+  "deborah.prof@sbidiomas.edu.br",
+  "dominic.suporte@sbidiomas.edu.br",
+]);
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/send") {
+      return handleSend(request, env);
+    }
+
+    if (request.method === "GET") {
+      const mode = url.searchParams.get("hub.mode");
+      const token = url.searchParams.get("hub.verify_token");
+      const challenge = url.searchParams.get("hub.challenge");
+      if (mode === "subscribe" && token && token === env.VERIFY_TOKEN && challenge) {
+        return new Response(challenge, { status: 200, headers: { "content-type": "text/plain" } });
+      }
+      return new Response("Forbidden", { status: 403 });
+    }
+
+    if (request.method !== "POST") {
+      return new Response("Method Not Allowed", { status: 405 });
+    }
+
+    let payload;
+    try {
+      payload = await request.json();
+    } catch {
+      return new Response("Bad Request", { status: 400 });
+    }
+
+    const rows = [];
+    for (const entry of payload.entry || []) {
+      for (const change of entry.changes || []) {
+        const value = change.value || {};
+        const contacts = {};
+        for (const c of value.contacts || []) {
+          if (c.wa_id) contacts[c.wa_id] = (c.profile && c.profile.name) || "";
+        }
+        for (const msg of value.messages || []) {
+          rows.push({
+            name: contacts[msg.from] || "WhatsApp",
+            contact: msg.from || "",
+            message: extractText(msg),
+            whatsapp_message_id: msg.id || null,
+            quoted_whatsapp_message_id: (msg.context && msg.context.id) || null,
+          });
+        }
+        // value.statuses (entregue/lido) são ignorados de propósito.
+      }
+    }
+
+    for (const row of rows) {
+      // RPC security definer: insere ignorando duplicata pelo id da mensagem
+      // (insert direto com on_conflict esbarra na RLS de leitura).
+      const res = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/insert_whatsapp_ticket", {
+        method: "POST",
+        headers: {
+          apikey: env.SUPABASE_PUBLISHABLE_KEY,
+          Authorization: "Bearer " + env.SUPABASE_PUBLISHABLE_KEY,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          p_name: row.name,
+          p_contact: row.contact,
+          p_message: row.message,
+          p_whatsapp_message_id: row.whatsapp_message_id,
+          p_quoted_whatsapp_message_id: row.quoted_whatsapp_message_id || null,
+        }),
+      });
+      if (!res.ok) {
+        // 200 mesmo assim para a Meta não ficar reenviando em loop;
+        // o erro fica no log do Worker.
+        console.error("supabase insert failed", res.status, await res.text());
+      } else {
+        try { await handleBot(row, env); }
+        catch (err) { console.error("bot failed", String(err && err.message || err)); }
+      }
+    }
+
+    return new Response("EVENT_RECEIVED", { status: 200 });
+  },
+};
+
+function parseRatingAnswer(text) {
+  const norm = String(text || "").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ").trim().replace(/^nota /, "");
+  const words = { pessimo: 1, ruim: 2, regular: 3, bom: 4, otimo: 5 };
+  const m = norm.match(/^([1-5])(?: (pessimo|ruim|regular|bom|otimo))?$/)
+    || norm.match(/^(pessimo|ruim|regular|bom|otimo)(?: ([1-5]))?$/);
+  if (!m) return null;
+  const num = /^[1-5]$/.test(m[1]) ? parseInt(m[1], 10) : (m[2] ? parseInt(m[2], 10) : null);
+  const word = words[m[1]] || words[m[2]] || null;
+  if (num && word && num !== word) return null;
+  return num || word;
+}
+
+function corsHeaders(request) {
+  const origin = request.headers.get("Origin") || "";
+  const headers = {
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+  if (ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
+
+function jsonResponse(request, status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", ...corsHeaders(request) },
+  });
+}
+
+function isSupportEmail(email) {
+  const e = String(email || "").trim().toLowerCase();
+  return SUPPORT_EMAILS.has(e) ||
+    /^[a-z0-9][a-z0-9._-]*\.suporte@sbidiomas\.edu\.br$/.test(e);
+}
+
+async function handleSend(request, env) {
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders(request) });
+  }
+  if (request.method !== "POST") {
+    return jsonResponse(request, 405, { ok: false, error: "Método não permitido. Use POST." });
+  }
+
+  const auth = request.headers.get("Authorization") || "";
+  const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!sessionToken) {
+    return jsonResponse(request, 401, { ok: false, error: "Faça login no SB Suporte para responder." });
+  }
+
+  // Valida a sessão no Supabase Auth e confere se é conta de suporte.
+  let user;
+  try {
+    const meRes = await fetch(env.SUPABASE_URL + "/auth/v1/user", {
+      headers: {
+        apikey: env.SUPABASE_PUBLISHABLE_KEY,
+        Authorization: "Bearer " + sessionToken,
+      },
+    });
+    if (!meRes.ok) {
+      return jsonResponse(request, 401, { ok: false, error: "Sessão expirada. Saia e entre de novo no SB Suporte." });
+    }
+    user = await meRes.json();
+  } catch (err) {
+    console.error("supabase auth check failed", String(err && err.message || err));
+    return jsonResponse(request, 502, { ok: false, error: "Não consegui confirmar seu login agora. Tente de novo." });
+  }
+  if (!isSupportEmail(user && user.email)) {
+    return jsonResponse(request, 403, { ok: false, error: "Esta conta não tem permissão para atender pelo SB Suporte." });
+  }
+
+  let body;
+  try {
+    body = await request.json();
+  } catch {
+    return jsonResponse(request, 400, { ok: false, error: "Pedido inválido." });
+  }
+  const to = String(body.to || "").replace(/\D/g, "");
+  const text = String(body.text || "").trim();
+  const contactName = String(body.name || "WhatsApp").trim().slice(0, 120) || "WhatsApp";
+  const quotedText = String(body.quote_text || "").trim().slice(0, 1000) || null;
+  const quotedId = String(body.quote_whatsapp_message_id || "").trim().slice(0, 200) || null;
+  // "resolvido" = mensagem de finalização com avaliação: grava sem reabrir a conversa.
+  const outStatus = body.status === "resolvido" ? "resolvido" : "em_atendimento";
+  if (to.length < 10 || to.length > 15) {
+    return jsonResponse(request, 400, { ok: false, error: "Número de WhatsApp inválido para responder." });
+  }
+  if (!text) {
+    return jsonResponse(request, 400, { ok: false, error: "Escreva a mensagem antes de enviar." });
+  }
+  if (text.length > 4096) {
+    return jsonResponse(request, 400, { ok: false, error: "Mensagem muito longa para o WhatsApp (máximo 4096 caracteres)." });
+  }
+
+  const meta = (user && user.user_metadata) || {};
+  const assignee = String(meta.display_name || meta.full_name || meta.name ||
+    String(user.email || "").split("@")[0] || "Suporte").slice(0, 120);
+
+  async function saveOutgoing(message, waId) {
+    const saveRes = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/insert_whatsapp_outgoing", {
+      method: "POST",
+      headers: {
+        apikey: env.SUPABASE_PUBLISHABLE_KEY,
+        Authorization: "Bearer " + sessionToken,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        p_name: contactName,
+        p_contact: to,
+        p_message: message,
+        p_whatsapp_message_id: waId,
+        p_assignee: assignee,
+        p_status: outStatus,
+        p_quoted_text: quotedText,
+        p_quoted_whatsapp_message_id: quotedId,
+      }),
+    });
+    if (!saveRes.ok) {
+      console.error("supabase outgoing insert failed", saveRes.status, await saveRes.text());
+      return false;
+    }
+    return true;
+  }
+
+  if (!env.WHATSAPP_TOKEN) {
+    // Resposta citando o cliente fica registrada na conversa mesmo sem token
+    // (marcada como não enviada, igual às mensagens do Robô SB).
+    if (quotedText || quotedId) {
+      const recorded = text + "\n[Não enviada — token do WhatsApp pendente]";
+      let savedQuote = false;
+      try { savedQuote = await saveOutgoing(recorded, null); }
+      catch (err) { console.error("supabase outgoing insert failed", String(err && err.message || err)); }
+      if (savedQuote) {
+        return jsonResponse(request, 200, {
+          ok: true, id: null,
+          warning: "Resposta registrada na conversa com a citação. Ainda não foi enviada: token do WhatsApp pendente.",
+        });
+      }
+    }
+    return jsonResponse(request, 503, {
+      ok: false,
+      error: "Token do WhatsApp ainda não configurado no SB Suporte (secret WHATSAPP_TOKEN). A conversa já aparece aqui; falta só esse passo para responder por dentro.",
+    });
+  }
+
+  // Envia pela Cloud API oficial da Meta.
+  let graphRes, graphBody;
+  try {
+    graphRes = await fetch(
+      "https://graph.facebook.com/v27.0/" + WHATSAPP_PHONE_NUMBER_ID + "/messages",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + env.WHATSAPP_TOKEN,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(Object.assign({
+          messaging_product: "whatsapp",
+          recipient_type: "individual",
+          to,
+          type: "text",
+          // Com id da mensagem citada: reply nativo. Sem id: citação simples no texto.
+          text: { body: (!quotedId && quotedText)
+            ? "> " + quotedText.replace(/\s+/g, " ").slice(0, 300) + "\n\n" + text
+            : text, preview_url: false },
+        }, quotedId ? { context: { message_id: quotedId } } : {})),
+      }
+    );
+    graphBody = await graphRes.json().catch(() => null);
+  } catch (err) {
+    console.error("graph send failed", String(err && err.message || err));
+    return jsonResponse(request, 502, { ok: false, error: "Não consegui falar com o WhatsApp agora. Tente de novo em instantes." });
+  }
+  if (!graphRes.ok) {
+    const metaMsg = graphBody && graphBody.error && graphBody.error.message;
+    console.error("graph send rejected", graphRes.status, metaMsg || "");
+    return jsonResponse(request, 502, {
+      ok: false,
+      error: "O WhatsApp recusou o envio" + (metaMsg ? ": " + metaMsg : ". Confira o número e tente de novo."),
+    });
+  }
+
+  const waId = graphBody && graphBody.messages && graphBody.messages[0] && graphBody.messages[0].id || null;
+
+  // Grava a saída no histórico (direction=out, em_atendimento: não vira chamado novo).
+  let saved = true;
+  try { saved = await saveOutgoing(text, waId); }
+  catch (err) {
+    saved = false;
+    console.error("supabase outgoing insert failed", String(err && err.message || err));
+  }
+
+  return jsonResponse(request, 200, {
+    ok: true,
+    id: waId,
+    warning: saved ? null : "Mensagem enviada, mas não consegui gravar no histórico agora.",
+  });
+}
+
+function extractText(msg) {
+  switch (msg.type) {
+    case "text":
+      return (msg.text && msg.text.body) || "";
+    case "image":
+      return "[imagem]" + caption(msg.image);
+    case "audio":
+      return "[áudio]";
+    case "video":
+      return "[vídeo]" + caption(msg.video);
+    case "document":
+      return "[documento" + (msg.document && msg.document.filename ? ": " + msg.document.filename : "") + "]" + caption(msg.document);
+    case "sticker":
+      return "[figurinha]";
+    case "location":
+      return "[localização]";
+    case "contacts":
+      return "[contato compartilhado]";
+    case "button":
+      return (msg.button && msg.button.text) || "[botão]";
+    case "interactive": {
+      const i = msg.interactive || {};
+      const reply = i.button_reply || i.list_reply || {};
+      return reply.title || "[resposta interativa]";
+    }
+    case "reaction":
+      return "[reação " + ((msg.reaction && msg.reaction.emoji) || "") + "]";
+    default:
+      return "[" + (msg.type || "mensagem") + "]";
+  }
+}
+
+function caption(media) {
+  return media && media.caption ? " " + media.caption : "";
+}
+
+
+/* ---------- Robô de menu (Robô SB) ---------- */
+const BOT_MENU = (name) =>
+  "Olá" + (name && name !== "WhatsApp" ? ", " + String(name).split(/\s+/)[0] : "") +
+  "! 👋 Aqui é o Robô SB, da SB Idiomas. Como posso ajudar?\n\n" +
+  "1️⃣ Quero me matricular\n" +
+  "2️⃣ Dúvida sobre aulas e horários\n" +
+  "3️⃣ Preço e pagamento\n" +
+  "4️⃣ Já sou aluno / dúvida no sistema\n" +
+  "5️⃣ Falar com atendente humano\n\n" +
+  "Digite o número da opção.";
+
+function botNorm(t) {
+  return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
+function botChoice(t) {
+  const m = botNorm(t).match(/^[1-9]\b/) || botNorm(t).match(/\b([1-9])\b/);
+  return m ? Number(m[1] || m[0]) : null;
+}
+async function botRpc(env, fn, body) {
+  const res = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/" + fn, {
+    method: "POST",
+    headers: {
+      apikey: env.SUPABASE_PUBLISHABLE_KEY,
+      Authorization: "Bearer " + env.SUPABASE_PUBLISHABLE_KEY,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(body),
+  });
+  if (!res.ok) throw new Error(fn + " " + res.status + " " + (await res.text()).slice(0, 200));
+  const txt = await res.text();
+  return txt ? JSON.parse(txt) : null;
+}
+async function botSendGraph(env, to, text) {
+  const res = await fetch("https://graph.facebook.com/v27.0/" + WHATSAPP_PHONE_NUMBER_ID + "/messages", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + env.WHATSAPP_TOKEN, "content-type": "application/json" },
+    body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to, type: "text", text: { body: text, preview_url: false } }),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw new Error("graph " + res.status + " " + ((body && body.error && body.error.message) || ""));
+  return body && body.messages && body.messages[0] && body.messages[0].id || null;
+}
+
+function botTransfer(summary, reply) {
+  return { step: "human", topic: null, summary, paused: true, transfer: true, resolve: false,
+    reply: reply || "Certo! Vou te passar para um atendente humano aqui da SB Idiomas. Já deixei o resumo da nossa conversa para ele. Aguarde um instante, por favor. 😊",
+    summaryRow: "🤖 Resumo do Robô SB para o atendente: " + summary };
+}
+
+function botDecide(ctx, row) {
+  const text = String(row.message || "").trim();
+  const norm = botNorm(text);
+  const choice = botChoice(text);
+  const prev = ctx.summary || "";
+  const add = (part) => prev ? prev + " > " + part : part;
+  const isMenuWord = /^(menu|oi|ola|oii+|bom dia|boa tarde|boa noite)\b/.test(norm);
+  const wantsHuman = /\b(humano|atendente|pessoa|suporte)\b/.test(norm) && norm.length < 40;
+
+  if (!ctx.has_state || ctx.expired || ctx.step === "done" || isMenuWord) {
+    return { step: "menu", topic: null, summary: "Menu inicial", paused: false, transfer: false, resolve: false, reply: BOT_MENU(row.name) };
+  }
+  if (wantsHuman && ctx.step !== "menu") return botTransfer(add("Pediu atendente humano"));
+
+  switch (ctx.step) {
+    case "menu": {
+      let c = choice;
+      if (!c) {
+        if (/matricula|cadastro|inscrev/.test(norm)) c = 1;
+        else if (/preco|valor|pagamento|mensalidade|quanto custa/.test(norm)) c = 3;
+        else if (/aluno|login|senha|sistema|reuniao|aula online/.test(norm)) c = 4;
+        else if (/humano|atendente/.test(norm)) c = 5;
+        else if (/aula|horario|curso|ingles|espanhol/.test(norm)) c = 2;
+      }
+      if (c === 1) return { step: "matricula_idioma", topic: "matricula", summary: "Matrícula/cadastro", paused: false, reply: "Que ótimo! 🎒 Você quer se matricular em qual idioma?\n\n1️⃣ Inglês\n2️⃣ Espanhol\n3️⃣ Os dois" };
+      if (c === 2) return { step: "aulas_idioma", topic: "aulas", summary: "Dúvida sobre aulas/horários", paused: false, reply: "Claro! Nossas aulas são 100% online, ao vivo com professor. Qual idioma você quer saber?\n\n1️⃣ Inglês\n2️⃣ Espanhol" };
+      if (c === 3) return { step: "preco_idioma", topic: "preco", summary: "Preço/pagamento", paused: false, reply: "Posso te ajudar com isso. É para qual idioma?\n\n1️⃣ Inglês\n2️⃣ Espanhol" };
+      if (c === 4) return { step: "aluno_problema", topic: "aluno", summary: "Aluno/dúvida no sistema", paused: false, reply: "Vamos resolver. Qual é o problema?\n\n1️⃣ Login ou senha\n2️⃣ Entrar na aula/reunião\n3️⃣ Atividade ou apostila\n4️⃣ Outro problema" };
+      if (c === 5) return botTransfer("Pediu atendente humano no menu");
+      return { step: "menu", topic: null, summary: prev || "Menu inicial", paused: false,
+        reply: "Não entendi 😅 Digite só o número da opção:\n\n" + BOT_MENU(row.name).split("\n\n").slice(1).join("\n\n") };
+    }
+    case "matricula_idioma": {
+      const idiomas = { 1: "Inglês", 2: "Espanhol", 3: "Inglês e Espanhol" };
+      const idioma = idiomas[choice] || (/espanhol/.test(norm) ? "Espanhol" : /ingles/.test(norm) ? "Inglês" : null);
+      if (!idioma) return { step: ctx.step, topic: ctx.topic, summary: prev, paused: false, reply: "Digite 1 para Inglês, 2 para Espanhol ou 3 para os dois." };
+      return { step: "matricula_dados", topic: ctx.topic, summary: add(idioma), paused: false,
+        reply: idioma + ", ótima escolha! Para adiantar seu cadastro, me diga seu nome completo e sua cidade/estado." };
+    }
+    case "matricula_dados": {
+      const summary = add("Dados: " + text.slice(0, 200));
+      return botTransfer(summary,
+        "Recebido! ✅ Você também pode fazer a matrícula pelo site https://sb-idiomas.pages.dev (botão Quero me matricular) e a primeira aula experimental é gratuita. Já passei seus dados para um atendente continuar seu cadastro por aqui. 😊");
+    }
+    case "aulas_idioma": {
+      const idioma = choice === 2 || /espanhol/.test(norm) ? "Espanhol" : choice === 1 || /ingles/.test(norm) ? "Inglês" : null;
+      if (!idioma) return { step: ctx.step, topic: ctx.topic, summary: prev, paused: false, reply: "Digite 1 para Inglês ou 2 para Espanhol." };
+      return { step: "aulas_agendar", topic: ctx.topic, summary: add(idioma), paused: false,
+        reply: "As aulas de " + idioma + " são online e ao vivo, em horário combinado com o professor, e a primeira aula experimental é gratuita. 🎧\n\n1️⃣ Quero agendar a aula experimental gratuita\n2️⃣ Voltar ao menu\n3️⃣ Falar com atendente" };
+    }
+    case "aulas_agendar": {
+      if (choice === 1) return botTransfer(add("Quer agendar aula experimental gratuita"),
+        "Perfeito! Vou te passar para um atendente combinar o dia e horário da sua aula experimental gratuita. 😊");
+      if (choice === 2) return { step: "menu", topic: null, summary: "Menu inicial", paused: false, reply: BOT_MENU(row.name) };
+      if (choice === 3) return botTransfer(add("Pediu atendente"));
+      return botTransfer(add("Dúvida: " + text.slice(0, 200)));
+    }
+    case "preco_idioma": {
+      const idioma = choice === 2 || /espanhol/.test(norm) ? "Espanhol" : choice === 1 || /ingles/.test(norm) ? "Inglês" : null;
+      if (!idioma && text.length > 12) return botTransfer(add("Dúvida: " + text.slice(0, 200)));
+      if (!idioma) return { step: ctx.step, topic: ctx.topic, summary: prev, paused: false, reply: "Digite 1 para Inglês ou 2 para Espanhol." };
+      return botTransfer(add(idioma),
+        "Para " + idioma + ", um atendente vai te passar os valores e formas de pagamento certinhos, sem compromisso. A primeira aula experimental é gratuita. Já te passei para ele. 😊");
+    }
+    case "aluno_problema": {
+      const tips = {
+        1: "Para entrar, use seu login no formato nome.aluno@sbidiomas.edu.br e a senha que a escola te passou. Se esqueceu a senha, a escola redefine para você. 🔑",
+        2: "Para entrar na aula: abra https://sb-idiomas.pages.dev, entre na sua conta e toque em Reunião na hora da aula. Deixe câmera e microfone liberados no navegador. 🎥",
+        3: "As atividades ficam na aba Atividades da plataforma. Se veio pelo QR code da apostila, entre na sua conta que a missão abre direto; se aparecer aguardando, o professor ainda vai liberar. 📖",
+      };
+      if (tips[choice]) return { step: "aluno_resolvido", topic: ctx.topic, summary: add(["", "Login/senha", "Aula/reunião", "Atividade/apostila"][choice]), paused: false,
+        reply: tips[choice] + "\n\nIsso resolveu?\n1️⃣ Sim, resolveu\n2️⃣ Não, quero atendente" };
+      return botTransfer(add("Problema: " + text.slice(0, 200)));
+    }
+    case "aluno_resolvido": {
+      if (choice === 1 || /^sim\b/.test(norm)) return { step: "done", topic: ctx.topic, summary: add("Resolvido pelo robô"), paused: false, resolve: true,
+        reply: "Que bom! 😊 Se precisar de novo, digite menu. Bons estudos!" };
+      return botTransfer(add("Não resolveu, quer atendente"));
+    }
+    default:
+      return { step: "menu", topic: null, summary: "Menu inicial", paused: false, reply: BOT_MENU(row.name) };
+  }
+}
+
+async function handleBot(row, env) {
+  const contact = String(row.contact || "").replace(/\D/g, "");
+  if (contact.length < 10) return;
+  const ctx = await botRpc(env, "whatsapp_bot_context", { p_contact: contact });
+  if (!ctx) return;
+  if (row.whatsapp_message_id && ctx.last_message_id === row.whatsapp_message_id) return; // duplicata
+  const text = String(row.message || "").trim();
+  // Nota da pesquisa de satisfação (número e/ou palavra): quem trata é insert_whatsapp_ticket; robô só encerra o estado.
+  if (ctx.awaiting_rating && parseRatingAnswer(text)) {
+    await botRpc(env, "whatsapp_bot_save", {
+      p_contact: contact, p_name: row.name, p_step: "done", p_topic: ctx.topic,
+      p_summary: ctx.summary, p_paused: false, p_last_message_id: row.whatsapp_message_id,
+      p_bot_message: null, p_bot_wa_id: null, p_transfer: false, p_resolve: false, p_summary_row: null,
+    });
+    return;
+  }
+  if (ctx.bot_enabled !== true) return; // robô desligado (padrão): conversa cai direto para humano assumir
+  // Conversa finalizada por humano/auditada/nota: mensagem nova é dúvida
+  // reaberta e fica Não lida/Aguardando para humano (Auditado é manual).
+  // O robô não marca bot_handled nem tira da fila de não lidas.
+  // Se quem finalizou foi o próprio robô, o menu pode reabrir normalmente.
+  if (ctx.was_finished && ctx.latest_resolved_assignee !== "Robô SB" &&
+      (!ctx.has_state || ctx.expired || ctx.step === "done")) return;
+  if (ctx.has_human_open) return; // atendente assumiu: robô pausado
+  if (ctx.paused && ctx.step === "human") return; // aguardando humano na fila
+
+  const d = botDecide(ctx, row);
+  if (!d) return;
+  let waId = null, sent = false;
+  if (d.reply && env.WHATSAPP_TOKEN) {
+    try { waId = await botSendGraph(env, contact, d.reply); sent = true; }
+    catch (err) { console.error("bot send failed", String(err && err.message || err)); }
+  }
+  const recorded = d.reply
+    ? (sent ? d.reply : d.reply + "\n[Robô SB: mensagem não enviada — token do WhatsApp pendente]")
+    : null;
+  await botRpc(env, "whatsapp_bot_save", {
+    p_contact: contact, p_name: row.name, p_step: d.step, p_topic: d.topic || null,
+    p_summary: d.summary || null, p_paused: !!d.paused, p_last_message_id: row.whatsapp_message_id,
+    p_bot_message: recorded, p_bot_wa_id: waId,
+    p_transfer: !!d.transfer, p_resolve: !!d.resolve, p_summary_row: d.summaryRow || null,
+  });
+}
