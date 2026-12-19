@@ -4,10 +4,23 @@
 // POST /send   : atendente logado responde pelo SB Suporte (sem WhatsApp Web)
 //                exige Authorization: Bearer <sessão Supabase> de conta de suporte
 //                e o secret WHATSAPP_TOKEN configurado neste Worker.
+// POST /enrollment : pedido de matrícula do site da escola. Exige token do
+//                Turnstile válido (secret TURNSTILE_SECRET neste Worker) e
+//                grava via RPC insert_enrollment_v2 com o WORKER_RPC_SECRET.
+//                Sem TURNSTILE_SECRET configurado, responde 503 (fail-closed):
+//                nenhum pedido entra sem captcha conferido.
 
 const WHATSAPP_PHONE_NUMBER_ID = "1484661791404478";
 const ALLOWED_ORIGINS = new Set([
   "https://sb-suporte.pages.dev",
+]);
+const ENROLLMENT_ORIGINS = new Set([
+  "https://sb-idiomas.pages.dev",
+  "https://small-school-big-english.pages.dev",
+]);
+const ENROLLMENT_HOSTNAMES = new Set([
+  "sb-idiomas.pages.dev",
+  "small-school-big-english.pages.dev",
 ]);
 const SUPPORT_EMAILS = new Set([
   "joao.prof@sbidiomas.edu.br",
@@ -96,6 +109,9 @@ export default {
 
     if (url.pathname === "/send") {
       return sec(await handleSend(request, env, ctx));
+    }
+    if (url.pathname === "/enrollment") {
+      return sec(await handleEnrollment(request, env, ctx));
     }
     if (url.pathname === "/security-status") {
       return sec(await handleSecurityStatus(request, env, ctx));
@@ -195,24 +211,34 @@ function parseRatingAnswer(text) {
   return num || word;
 }
 
-function corsHeaders(request) {
+function corsHeaders(request, allowedOrigins, methods, allowHeaders) {
   const origin = request.headers.get("Origin") || "";
   const headers = {
-    "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Methods": methods || "GET, POST, OPTIONS",
+    "Access-Control-Allow-Headers": allowHeaders || "Authorization, Content-Type",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
-  if (ALLOWED_ORIGINS.has(origin)) {
+  if ((allowedOrigins || ALLOWED_ORIGINS).has(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
   }
   return headers;
 }
 
-function jsonResponse(request, status, body) {
+function jsonResponse(request, status, body, allowedOrigins) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", ...corsHeaders(request) },
+    headers: { "content-type": "application/json; charset=utf-8", ...corsHeaders(request, allowedOrigins) },
+  });
+}
+
+function enrollmentJson(request, status, body) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      ...corsHeaders(request, ENROLLMENT_ORIGINS, "POST, OPTIONS", "Content-Type"),
+    },
   });
 }
 
@@ -246,6 +272,178 @@ async function handleSecurityStatus(request, env, ctx) {
     return jsonResponse(request,403,{ok:false,error:"Esta conta não tem permissão para ver os alertas."});
   }
   return jsonResponse(request,200,await securityStatus(ctx,env));
+}
+
+/* ---------- Matrícula pública com Turnstile ----------
+   Payload JSON esperado (formulário do site da escola):
+   { name, language: "Inglês"|"Espanhol", level, whatsapp, best_time,
+     state, city, turnstile_token }
+   (bestTime e cf-turnstile-response/captcha_token também são aceitos.)
+   O pedido só é gravado depois que o siteverify aprova o token para um
+   dos domínios da escola; a gravação é pela RPC insert_enrollment_v2,
+   que exige o WORKER_RPC_SECRET (o navegador nunca fala direto com a
+   tabela por este caminho). */
+function enrollmentField(value) {
+  if (typeof value !== "string") return null;
+  return value.trim().replace(/\s+/g, " ");
+}
+
+async function handleEnrollment(request, env, ctx) {
+  const origin = request.headers.get("Origin") || "";
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  if (request.method === "OPTIONS") {
+    if (!ENROLLMENT_ORIGINS.has(origin)) {
+      recordSecurity(ctx, env, "bad_origin", { ip, path: "/enrollment", method: request.method, origin: String(origin).slice(0, 120) });
+      return enrollmentJson(request, 403, { ok: false, error: "Origem não permitida." });
+    }
+    return new Response(null, {
+      status: 204,
+      headers: corsHeaders(request, ENROLLMENT_ORIGINS, "POST, OPTIONS", "Content-Type"),
+    });
+  }
+  if (request.method !== "POST") {
+    return enrollmentJson(request, 405, { ok: false, error: "Método não permitido. Use POST." });
+  }
+  if (!ENROLLMENT_ORIGINS.has(origin)) {
+    recordSecurity(ctx, env, "bad_origin", { ip, path: "/enrollment", method: request.method, origin: String(origin).slice(0, 120) });
+    return enrollmentJson(request, 403, { ok: false, error: "Origem não permitida." });
+  }
+  if (rateLimited("enrollment:" + ip, 10, 600000)) {
+    recordSecurity(ctx, env, "rate_limit_enrollment", { ip, path: "/enrollment", method: request.method });
+    return enrollmentJson(request, 429, { ok: false, error: "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo." });
+  }
+  // Fail-closed: sem segredo do Turnstile (ou sem a configuração da RPC)
+  // nenhum pedido é aceito — e o token do visitante não é consumido.
+  if (!env.TURNSTILE_SECRET || !env.WORKER_RPC_SECRET || !env.SUPABASE_URL || !env.SUPABASE_PUBLISHABLE_KEY) {
+    console.error(JSON.stringify({ sb_security: true, event: "enrollment_not_configured", turnstile: !!env.TURNSTILE_SECRET }));
+    return enrollmentJson(request, 503, { ok: false, error: "A matrícula online está temporariamente indisponível. Tente de novo em instantes ou fale com a escola pelo WhatsApp." });
+  }
+  const contentType = String(request.headers.get("content-type") || "").toLowerCase();
+  if (!contentType.startsWith("application/json")) {
+    return enrollmentJson(request, 415, { ok: false, error: "Pedido inválido." });
+  }
+
+  let body;
+  try {
+    body = await readJsonLimited(request, 8192);
+  } catch (err) {
+    if (err && err.message === "too_large") {
+      return enrollmentJson(request, 413, { ok: false, error: "Pedido muito grande." });
+    }
+    return enrollmentJson(request, 400, { ok: false, error: "Pedido inválido." });
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return enrollmentJson(request, 400, { ok: false, error: "Pedido inválido." });
+  }
+
+  const name = enrollmentField(body.name);
+  const language = enrollmentField(body.language);
+  const level = enrollmentField(body.level);
+  const bestTime = enrollmentField(body.best_time != null ? body.best_time : body.bestTime);
+  const state = enrollmentField(body.state);
+  const city = enrollmentField(body.city);
+  const whatsappRaw = typeof body.whatsapp === "string" ? body.whatsapp : "";
+  const whatsapp = whatsappRaw.replace(/\D/g, "");
+  const turnstileToken = typeof body.turnstile_token === "string" ? body.turnstile_token.trim()
+    : typeof body["cf-turnstile-response"] === "string" ? body["cf-turnstile-response"].trim()
+    : typeof body.captcha_token === "string" ? body.captcha_token.trim()
+    : typeof body.captchaToken === "string" ? body.captchaToken.trim() : "";
+
+  if (!name || name.length < 2 || name.length > 120 || name.split(" ").length < 2) {
+    return enrollmentJson(request, 400, { ok: false, error: "Digite seu nome completo (nome e sobrenome)." });
+  }
+  if (language !== "Inglês" && language !== "Espanhol") {
+    return enrollmentJson(request, 400, { ok: false, error: "Escolha o idioma: Inglês ou Espanhol." });
+  }
+  if (!level || level.length > 80) {
+    return enrollmentJson(request, 400, { ok: false, error: "Escolha o nível que você acha que tem hoje." });
+  }
+  if (whatsapp.length < 10 || whatsapp.length > 15) {
+    return enrollmentJson(request, 400, { ok: false, error: "Confira o número de WhatsApp (com DDD)." });
+  }
+  if (!bestTime || bestTime.length > 120) {
+    return enrollmentJson(request, 400, { ok: false, error: "Escolha o melhor horário para as suas aulas." });
+  }
+  if (!state || !/^[A-Za-z]{2}$/.test(state)) {
+    return enrollmentJson(request, 400, { ok: false, error: "Escolha o estado onde você mora." });
+  }
+  if (!city || city.length < 2 || city.length > 120) {
+    return enrollmentJson(request, 400, { ok: false, error: "Escolha a cidade onde você mora." });
+  }
+  if (!turnstileToken || turnstileToken.length > 4096) {
+    return enrollmentJson(request, 400, { ok: false, error: "Complete a verificação de segurança e tente de novo." });
+  }
+
+  // Confere o token no Turnstile (siteverify). Token é de uso único e
+  // expira rápido; qualquer falha aqui barra o pedido (fail-closed).
+  let verify;
+  try {
+    const form = new URLSearchParams();
+    form.set("secret", env.TURNSTILE_SECRET);
+    form.set("response", turnstileToken);
+    if (ip !== "unknown") form.set("remoteip", ip);
+    const verifyRes = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: form.toString(),
+    });
+    if (!verifyRes.ok) throw new Error("siteverify " + verifyRes.status);
+    verify = await verifyRes.json();
+  } catch (err) {
+    console.error(JSON.stringify({ sb_security: true, event: "enrollment_siteverify_failed", error: String(err && err.message || err).slice(0, 200) }));
+    return enrollmentJson(request, 502, { ok: false, error: "Não consegui confirmar a verificação de segurança agora. Tente de novo em instantes." });
+  }
+  const hostnameOk = !!verify && ENROLLMENT_HOSTNAMES.has(String(verify.hostname || "").toLowerCase());
+  const actionOk = !verify || verify.action == null || verify.action === "" || verify.action === "enrollment" || verify.action === "matricula";
+  if (!verify || verify.success !== true || !hostnameOk || !actionOk) {
+    recordSecurity(ctx, env, "enrollment_captcha_failed", {
+      ip, path: "/enrollment", method: request.method,
+      hostname: String((verify && verify.hostname) || "").slice(0, 120),
+      action: String((verify && verify.action) || "").slice(0, 60),
+      codes: Array.isArray(verify && verify["error-codes"]) ? verify["error-codes"].slice(0, 5) : [],
+    });
+    return enrollmentJson(request, 400, { ok: false, error: "Verificação de segurança não aprovada. Recarregue a página e tente de novo." });
+  }
+
+  // Grava pela RPC protegida pelo segredo do Worker. Constraints e o
+  // trigger de rate-limit da tabela continuam valendo no banco.
+  let rpcRes;
+  try {
+    rpcRes = await fetch(env.SUPABASE_URL + "/rest/v1/rpc/insert_enrollment_v2", {
+      method: "POST",
+      headers: {
+        apikey: env.SUPABASE_PUBLISHABLE_KEY,
+        Authorization: "Bearer " + env.SUPABASE_PUBLISHABLE_KEY,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        p_secret: env.WORKER_RPC_SECRET,
+        p_name: name,
+        p_language: language,
+        p_level: level,
+        p_whatsapp: whatsapp,
+        p_best_time: bestTime,
+        p_state: state.toUpperCase(),
+        p_city: city,
+      }),
+    });
+  } catch (err) {
+    console.error(JSON.stringify({ sb_security: true, event: "enrollment_rpc_failed", error: String(err && err.message || err).slice(0, 200) }));
+    return enrollmentJson(request, 502, { ok: false, error: "Não consegui enviar seu pedido agora. Tente de novo em instantes." });
+  }
+  if (!rpcRes.ok) {
+    const detail = await rpcRes.text().catch(() => "");
+    console.error(JSON.stringify({ sb_security: true, event: "enrollment_rpc_rejected", status: rpcRes.status }));
+    if (detail.includes("rate_limited")) {
+      return enrollmentJson(request, 429, { ok: false, error: "Já recebemos um pedido com esse WhatsApp há pouco. A escola vai te chamar por lá; se precisar, tente de novo mais tarde." });
+    }
+    return enrollmentJson(request, 502, { ok: false, error: "Não consegui enviar seu pedido agora. Tente de novo em instantes." });
+  }
+
+  return enrollmentJson(request, 201, {
+    ok: true,
+    message: "Pedido de matrícula recebido! A escola vai te chamar no WhatsApp para combinar a aula experimental gratuita.",
+  });
 }
 
 async function handleSend(request, env, ctx) {

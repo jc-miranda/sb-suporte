@@ -18,6 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
 <script src="/supabase.min.js"></script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
 <style>
   :root{
     --bg:#f4f1fa; --surface:#ffffff; --surface-2:#faf8ff; --ink:#241536; --muted:#6f6486;
@@ -128,6 +129,11 @@
     margin-top:12px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;
     padding:12px 14px;font-size:.8rem;line-height:1.6;color:#475569;text-align:left;
   }
+  /* Turnstile (Managed, interaction-only): invisível no uso normal;
+     só ocupa espaço quando o desafio pede interação. */
+  .turnstileBox{display:flex;justify-content:center;width:100%;max-width:100%}
+  .turnstileBox.is-interactive{margin:2px 0 16px}
+  .turnstileBox > div{max-width:100%}
   .loginError{
     background:#ffe4ef;color:#be185d;border-radius:12px;
     padding:11px 14px;font-size:.82rem;margin-bottom:16px;text-align:left;line-height:1.55;
@@ -744,6 +750,7 @@
             </button>
           </div>
         </div>
+        <div id="loginTurnstile" class="turnstileBox" aria-label="Verificação de segurança"></div>
       </div>
       <div id="mfaFields" class="hidden">
         <div class="field">
@@ -1256,6 +1263,7 @@
     <p style="color:#6b7280;margin:0 0 16px" id="lockWho">Digite sua senha para continuar.</p>
     <div id="lockError" class="menuError hidden" role="alert"></div>
     <div class="mField"><input id="lockSenha" type="password" autocomplete="current-password" placeholder="Sua senha" /></div>
+    <div id="lockTurnstile" class="turnstileBox" aria-label="Verificação de segurança"></div>
     <div class="mField hidden" id="lockCodeWrap"><input id="lockCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Código do autenticador (6 dígitos)" /></div>
     <button class="btn solid" id="lockBtn" type="submit" style="width:100%;justify-content:center;padding:13px">Desbloquear</button>
   </form>
@@ -1420,6 +1428,182 @@
     $("meAvatarCard").textContent = initials(myName);
   }
 
+  /* ---------- Turnstile (verificação de segurança) ---------- */
+  /* TURNSTILE-BEGIN */
+  /* Widget Managed com render explícito (api.js?render=explicit) e
+     appearance "interaction-only": no uso normal ele nem aparece, só
+     surge se o desafio pedir interação. Um widget por tela (login e
+     bloqueio por inatividade), cada um com seu token. O token é de
+     uso único: é entregue uma vez só ao signInWithPassword e o widget
+     é resetado depois de TODA tentativa (sucesso, erro ou timeout),
+     para a próxima tentativa já nascer com um desafio novo. A sitekey
+     é pública por natureza; o segredo fica só no Supabase. */
+  var TURNSTILE_SITEKEY = "0x4AAAAAAG3fSx9A9T2ujNrk";
+  var TURNSTILE_WAIT_MS = 30000;   /* tempo máximo aguardando o token */
+  var TURNSTILE_TOKEN_MAX_MS = 270000; /* token vale ~5 min; renova antes */
+  var captchaSlots = {
+    login:{containerId:"loginTurnstile", action:"sb-suporte-login", widgetId:null, token:"", tokenAt:0, startedAt:0, waiters:[]},
+    lock:{containerId:"lockTurnstile", action:"sb-suporte-lock", widgetId:null, token:"", tokenAt:0, startedAt:0, waiters:[]}
+  };
+  function captchaFailure(msg){
+    var err = new Error(msg);
+    err.captchaError = true;
+    return err;
+  }
+  function captchaContainer(slot){
+    return document.getElementById(slot.containerId);
+  }
+  function captchaVisible(slot){
+    var box = captchaContainer(slot);
+    /* Ancestral com display:none (login oculto, overlay fechado, etapa
+       MFA) zera os rects: renderizar aí dentro pode travar o desafio,
+       então só renderiza com a tela visível de verdade. */
+    return !!(box && box.getClientRects && box.getClientRects().length);
+  }
+  function settleCaptchaWaiter(waiter, err, token){
+    clearTimeout(waiter.timer);
+    if (waiter.poll) clearInterval(waiter.poll);
+    if (err) waiter.reject(err); else waiter.resolve(token);
+  }
+  function deliverCaptchaToken(slot, token){
+    var box = captchaContainer(slot);
+    if (box) box.classList.remove("is-interactive");
+    if (slot.waiters.length){
+      /* Uso único: o token vai direto para quem estava aguardando e
+         não fica guardado para uma segunda tentativa. */
+      settleCaptchaWaiter(slot.waiters.shift(), null, token);
+    } else {
+      slot.token = token;
+      slot.tokenAt = Date.now();
+    }
+  }
+  function failCaptchaWaiters(slot, msg){
+    slot.token = ""; slot.tokenAt = 0;
+    var pending = slot.waiters.splice(0, slot.waiters.length);
+    pending.forEach(function(waiter){
+      settleCaptchaWaiter(waiter, captchaFailure(msg));
+    });
+  }
+  function ensureCaptcha(name){
+    var slot = captchaSlots[name];
+    if (!slot || slot.widgetId !== null) return !!slot && slot.widgetId !== null;
+    if (!window.turnstile || !window.turnstile.render) return false;
+    if (!captchaVisible(slot)) return false;
+    try {
+      var widgetId = window.turnstile.render(captchaContainer(slot), {
+        sitekey:TURNSTILE_SITEKEY,
+        action:slot.action,
+        theme:"light",
+        size:"flexible",
+        appearance:"interaction-only",
+        execution:"render",
+        retry:"auto",
+        "refresh-expired":"auto",
+        "refresh-timeout":"auto",
+        callback:function(token){ deliverCaptchaToken(slot, token); },
+        "expired-callback":function(){ slot.token = ""; slot.tokenAt = 0; },
+        "timeout-callback":function(){ slot.token = ""; slot.tokenAt = 0; },
+        "before-interactive-callback":function(){
+          var box = captchaContainer(slot);
+          if (box) box.classList.add("is-interactive");
+        },
+        "after-interactive-callback":function(){
+          var box = captchaContainer(slot);
+          if (box) box.classList.remove("is-interactive");
+        },
+        "error-callback":function(){
+          failCaptchaWaiters(slot, "A verificação de segurança falhou. Confira a conexão e tente de novo.");
+        },
+        "unsupported-callback":function(){
+          failCaptchaWaiters(slot, "Este navegador não conseguiu carregar a verificação de segurança. Atualize o navegador ou tente outro.");
+        }
+      });
+      if (!widgetId){ slot.widgetId = null; return false; }
+      slot.widgetId = widgetId;
+      slot.startedAt = Date.now();
+      return true;
+    } catch(e){
+      slot.widgetId = null;
+      return false;
+    }
+  }
+  function resetCaptcha(name){
+    var slot = captchaSlots[name];
+    if (!slot) return;
+    slot.token = ""; slot.tokenAt = 0;
+    slot.startedAt = Date.now();
+    if (slot.widgetId !== null && window.turnstile && window.turnstile.reset){
+      try { window.turnstile.reset(slot.widgetId); } catch(e){}
+    }
+  }
+  /* Ao (re)mostrar uma tela: renderiza se ainda não renderizou e, se o
+     token guardado já venceu (ou nunca chegou e o desafio é velho),
+     reseta para gerar um novo enquanto a pessoa digita a senha. */
+  function refreshCaptcha(name){
+    var slot = captchaSlots[name];
+    if (!slot) return;
+    if (!ensureCaptcha(name)) return;
+    var now = Date.now();
+    if (slot.token && now - slot.tokenAt > TURNSTILE_TOKEN_MAX_MS) resetCaptcha(name);
+    else if (!slot.token && slot.startedAt && now - slot.startedAt > 10000) resetCaptcha(name);
+  }
+  function waitForCaptchaToken(name, timeoutMs){
+    var slot = captchaSlots[name];
+    return new Promise(function(resolve, reject){
+      var now = Date.now();
+      if (slot.token && now - slot.tokenAt <= TURNSTILE_TOKEN_MAX_MS){
+        var ready = slot.token;
+        slot.token = ""; slot.tokenAt = 0; /* consumido: uso único */
+        resolve(ready);
+        return;
+      }
+      if (slot.token) resetCaptcha(name); /* token vencido: desafio novo */
+      ensureCaptcha(name);
+      var waiter = {resolve:resolve, reject:reject, timer:null, poll:null};
+      waiter.timer = setTimeout(function(){
+        var idx = slot.waiters.indexOf(waiter);
+        if (idx >= 0) slot.waiters.splice(idx, 1);
+        settleCaptchaWaiter(waiter, captchaFailure(
+          "A verificação de segurança demorou demais. Confira a conexão, " +
+          "complete o desafio se ele aparecer e tente de novo."));
+      }, timeoutMs || TURNSTILE_WAIT_MS);
+      /* O api.js é async: se ainda não carregou, tenta renderizar até
+         ele chegar (o timeout acima cobre o caso de nunca chegar). */
+      waiter.poll = setInterval(function(){ ensureCaptcha(name); }, 250);
+      slot.waiters.push(waiter);
+    });
+  }
+  /* Aguarda o token, roda a tentativa e reseta o widget ao final dela
+     (sucesso ou erro). Se nem o token veio (timeout/erro do desafio),
+     também reseta, para a próxima tentativa começar do zero. */
+  function withCaptchaToken(name, attempt){
+    return waitForCaptchaToken(name).then(function(token){
+      var result;
+      try { result = attempt(token); }
+      catch(err){ resetCaptcha(name); throw err; }
+      return Promise.resolve(result).then(function(r){
+        resetCaptcha(name);
+        return r;
+      }, function(err){
+        resetCaptcha(name);
+        throw err;
+      });
+    }, function(err){
+      resetCaptcha(name);
+      throw err;
+    });
+  }
+  /* TURNSTILE-END */
+  /* Pré-gera o token do login assim que o api.js chegar (a tela de
+     login já nasce visível), para o clique em Entrar não esperar. */
+  (function(){
+    var tries = 0;
+    var poll = setInterval(function(){
+      tries++;
+      if (ensureCaptcha("login") || tries >= 240) clearInterval(poll);
+    }, 250);
+  })();
+
   /* ---------- Telas ---------- */
   /* Nome da guia do navegador conforme a seção aberta */
   var TAB_TITLES = {
@@ -1438,6 +1622,7 @@
   function show(viewName){
     $("loginView").classList.toggle("hidden", viewName!=="login");
     $("appView").classList.toggle("hidden", viewName!=="app");
+    if (viewName === "login") refreshCaptcha("login");
     document.title = viewName==="login" ? "SB Suporte" : tabTitle();
   }
 
@@ -1449,6 +1634,7 @@
   }
   function friendlyAuthError(err){
     var m = String(err && err.message || err || "");
+    if (/captcha/i.test(m)) return "A verificação de segurança não passou. Aguarde um instante e tente de novo.";
     if (/invalid login credentials/i.test(m)) return "Credenciais incorretas";
     if (/email not confirmed/i.test(m)) return "Esta conta ainda não foi confirmada. Fale com a administração da escola.";
     if (/rate limit|too many/i.test(m)) return "Muitas tentativas seguidas. Espere um minutinho e tente de novo.";
@@ -1489,11 +1675,13 @@
       done();
       return;
     }
-    sb.auth.signInWithPassword({email:email, password:password}).then(function(r){
+    withCaptchaToken("login", function(captchaToken){
+      return sb.auth.signInWithPassword({email:email, password:password, options:{captchaToken:captchaToken}});
+    }).then(function(r){
       if (r.error) throw r.error;
       return checkMfaThenEnter();
     }).catch(function(err){
-      loginError(friendlyAuthError(err));
+      loginError(err && err.captchaError ? err.message : friendlyAuthError(err));
     }).then(done, done);
   });
 
@@ -1799,7 +1987,9 @@
     $("lockAvatar").textContent = initials(myName);
     $("lockWho").textContent = myName + " · " + (me.email || "") + " — digite sua senha para continuar.";
     $("lockSenha").value = ""; panelError("lockError", "");
+    $("lockTurnstile").classList.remove("hidden");
     $("lockOverlay").classList.remove("hidden");
+    refreshCaptcha("lock");
     setTimeout(function(){ $("lockSenha").focus(); }, 60);
   }
   ["click","keydown","touchstart","mousemove"].forEach(function(evt){
@@ -1830,7 +2020,9 @@
         return sb.auth.mfa.verify({factorId:lockMfaFactorId, challengeId:ch.data.id, code:code});
       }).then(function(v){ if (v.error) throw v.error; finishUnlock(); });
     } else {
-      flow = sb.auth.signInWithPassword({email:me.email, password:$("lockSenha").value}).then(function(r){
+      flow = withCaptchaToken("lock", function(captchaToken){
+        return sb.auth.signInWithPassword({email:me.email, password:$("lockSenha").value, options:{captchaToken:captchaToken}});
+      }).then(function(r){
         if (r.error) throw r.error;
         return sb.auth.mfa.getAuthenticatorAssuranceLevel();
       }).then(function(aal){
@@ -1840,6 +2032,7 @@
             if (!totp){ finishUnlock(); return; }
             lockMfaFactorId = totp.id;
             $("lockSenha").value = ""; $("lockSenha").classList.add("hidden");
+            $("lockTurnstile").classList.add("hidden");
             $("lockCodeWrap").classList.remove("hidden");
             panelError("lockError", "");
             $("lockWho").textContent = "Senha conferida. Agora digite o código do aplicativo autenticador.";
@@ -1849,8 +2042,11 @@
         finishUnlock();
       });
     }
-    flow.catch(function(){
-      panelError("lockError", lockMfaFactorId ? "Código incorreto. Tente de novo." : "Senha incorreta. Tente de novo.");
+    flow.catch(function(err){
+      if (err && err.captchaError) panelError("lockError", err.message);
+      else if (/captcha/i.test(String(err && err.message || "")))
+        panelError("lockError", "A verificação de segurança não passou. Aguarde um instante e tente de novo.");
+      else panelError("lockError", lockMfaFactorId ? "Código incorreto. Tente de novo." : "Senha incorreta. Tente de novo.");
     }).then(function(){
       btn.disabled = false;
       btn.textContent = lockMfaFactorId ? "Confirmar código" : "Desbloquear";

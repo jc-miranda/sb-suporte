@@ -4,11 +4,13 @@
 # e publique index.html + _headers + supabase.min.js juntos.
 # Sem 'unsafe-inline'/'unsafe-eval' em script e sem data: (a lib do
 # Supabase virou /supabase.min.js). script-src-attr 'none': nao ha
-# handlers inline. style-src mantem 'unsafe-inline' (bloco <style> +
+# handlers inline. Turnstile: script-src/frame-src liberam so
+# https://challenges.cloudflare.com (api.js + iframe do desafio).
+# style-src mantem 'unsafe-inline' (bloco <style> +
 # style= inline); e o residual aceito/documentado.
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'sha256-yEWLyyow4Hh3et83Y8cT0NTP//xHIrATFoyBg7F9yR0=' 'sha256-Dw0alFTkaMc1PBw2gW/9wsg7+AMzXV4CyLzBIR05uVE=' 'sha256-udJrlqhu1lxpGmVaQe9v2bZ8khVO9UxPDx4e/y1MIfQ=' ; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://mfwekcqnntgdhrmlrvna.supabase.co wss://mfwekcqnntgdhrmlrvna.supabase.co https://sb-suporte-whatsapp.sbidiomas.workers.dev; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://challenges.cloudflare.com 'sha256-IynsrTiGAht37aLM2q1IgeXM8RarpNkuvs5CXbSO5oA=' 'sha256-Dw0alFTkaMc1PBw2gW/9wsg7+AMzXV4CyLzBIR05uVE=' 'sha256-udJrlqhu1lxpGmVaQe9v2bZ8khVO9UxPDx4e/y1MIfQ=' ; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://mfwekcqnntgdhrmlrvna.supabase.co wss://mfwekcqnntgdhrmlrvna.supabase.co https://sb-suporte-whatsapp.sbidiomas.workers.dev; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; upgrade-insecure-requests
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
