@@ -113,6 +113,9 @@ export default {
     if (url.pathname === "/send-media") {
       return sec(await handleSendMedia(request, env, ctx));
     }
+    if (url.pathname === "/transcribe") {
+      return sec(await handleTranscribe(request, env, ctx));
+    }
     if (url.pathname === "/enrollment") {
       return sec(await handleEnrollment(request, env, ctx));
     }
@@ -721,6 +724,39 @@ async function handleInboundMedia(row, env) {
     p_transcript: transcript,
     p_transcript_status: transcriptStatus,
   });
+}
+
+
+/* POST /transcribe: áudio das Dúvidas da escola (aluno/professor logado)
+   -> transcrição fiel via Workers AI. Sem guardar o áudio aqui. */
+async function handleTranscribe(request, env, ctx) {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request, ENROLLMENT_ORIGINS) });
+  if (request.method !== "POST") return jsonResponse(request, 405, { ok: false, error: "Método não permitido." }, ENROLLMENT_ORIGINS);
+  const origin = request.headers.get("Origin") || "";
+  const ip = request.headers.get("cf-connecting-ip") || "unknown";
+  if (!ENROLLMENT_ORIGINS.has(origin)) { recordSecurity(ctx, env, "bad_origin", { ip, path: "/transcribe", method: request.method }); return jsonResponse(request, 403, { ok: false, error: "Origem não permitida." }, ENROLLMENT_ORIGINS); }
+  const auth = request.headers.get("Authorization") || "";
+  const sessionToken = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+  if (!sessionToken) return jsonResponse(request, 401, { ok: false, error: "Faça login para transcrever." }, ENROLLMENT_ORIGINS);
+  let user;
+  try {
+    const meRes = await fetch(env.SUPABASE_URL + "/auth/v1/user", { headers: { apikey: env.SUPABASE_PUBLISHABLE_KEY, Authorization: "Bearer " + sessionToken } });
+    if (!meRes.ok) return jsonResponse(request, 401, { ok: false, error: "Sessão expirada." }, ENROLLMENT_ORIGINS);
+    user = await meRes.json();
+  } catch { return jsonResponse(request, 502, { ok: false, error: "Não consegui confirmar seu login." }, ENROLLMENT_ORIGINS); }
+  if (rateLimited("transcribe:" + String(user.id || ""), 10, 60000)) return jsonResponse(request, 429, { ok: false, error: "Muitas transcrições seguidas. Aguarde um minuto." }, ENROLLMENT_ORIGINS);
+  let body;
+  try { body = await readJsonLimited(request, 14000000); } catch { return jsonResponse(request, 413, { ok: false, error: "Áudio grande demais para transcrever (máx. 10 MB)." }, ENROLLMENT_ORIGINS); }
+  const b64 = String(body.audio_base64 || "");
+  if (!b64 || b64.length > 14000000 || !/^[A-Za-z0-9+/=]+$/.test(b64)) return jsonResponse(request, 400, { ok: false, error: "Áudio inválido." }, ENROLLMENT_ORIGINS);
+  try {
+    const transcript = await transcribeAudio(env, b64);
+    if (!transcript) return jsonResponse(request, 502, { ok: false, error: "Transcrição indisponível agora." }, ENROLLMENT_ORIGINS);
+    return jsonResponse(request, 200, { ok: true, transcript: transcript.slice(0, 8000) }, ENROLLMENT_ORIGINS);
+  } catch (err) {
+    console.error("transcribe endpoint failed", String(err && err.message || err));
+    return jsonResponse(request, 502, { ok: false, error: "Transcrição indisponível agora." }, ENROLLMENT_ORIGINS);
+  }
 }
 
 async function handleSendMedia(request, env, ctx) {

@@ -338,16 +338,16 @@
     font-weight:600;font-size:1.09rem;line-height:1.25;transition:background .15s,color .15s;
   }
   .navBtn:hover{background:rgba(255,255,255,.16);color:#ffffff}
-  .navBtn.active{background:#ffffff;color:var(--app-violet-2);box-shadow:0 8px 20px rgba(46,16,101,.35)}
+  .navBtn.active{background:#2e1065;color:#ffffff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.65),0 8px 20px rgba(46,16,101,.45)}
   .navBtn svg{width:24px;height:24px;flex:none}
   #navChamados svg{width:24px;height:24px;color:#ffffff}
-  #navChamados.active svg{color:var(--app-violet-2)}
+  #navChamados.active svg{color:#ffffff}
   .navBtn .count{
     margin-left:auto;background:#ec4899;color:#fff;font-size:.85rem;font-weight:800;
     min-width:30px;height:30px;padding:0 9px;border-radius:999px;display:grid;place-items:center;flex:none;
   }
   .navBtn .count.zero{background:rgba(255,255,255,.22);color:#ede9fe}
-  .navBtn.active .count.zero{background:#ede9fe;color:var(--app-violet-2)}
+  .navBtn.active .count.zero{background:rgba(255,255,255,.25);color:#ffffff}
   .sideSpacer{flex:1;min-height:18px}
   .liveBox{
     background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);border-radius:14px;
@@ -759,7 +759,7 @@
     .drawerQuick button{border:0;border-radius:13px;background:rgba(255,255,255,.18);color:#fff;font-weight:800;padding:13px 8px;display:flex;align-items:center;justify-content:center;gap:8px}.drawerQuick svg{width:21px;height:21px;flex:none;display:block;color:#fff}
     .drawerLabel{font-size:.72rem;font-weight:900;letter-spacing:.14em;color:#c4b5fd;margin:18px 10px 8px}
     .drawerNav{display:grid;gap:5px}.drawerNav button{display:flex;align-items:center;gap:14px;width:100%;border:0;background:transparent;color:#fff;text-align:left;font-weight:800;font-size:1.02rem;padding:14px 13px;border-radius:14px}
-    .drawerNav svg{width:25px;height:25px;min-width:25px;flex:0 0 25px;display:block;color:currentColor}.drawerNav button.active{background:#fff;color:#5b21b6}.drawerNav button.active svg{color:#5b21b6}.drawerNav button.sair svg{color:#fecaca}
+    .drawerNav svg{width:25px;height:25px;min-width:25px;flex:0 0 25px;display:block;color:currentColor}.drawerNav button.active{background:#2e1065;color:#ffffff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.65)}.drawerNav button.active svg{color:#ffffff}.drawerNav button.sair svg{color:#fecaca}
     .drawerNav .dcount{margin-left:auto;background:#dc2626;color:#fff;border-radius:999px;min-width:25px;height:25px;display:grid;place-items:center;font-size:.75rem;padding:0 7px}
     .drawerNav .dcount.zero{display:none}.drawerNav button.sair{color:#fecaca}
     .chatOverlay{z-index:97!important}
@@ -999,6 +999,7 @@
       </div>
     </div>
     <div class="headerRight">
+      <button id="sbA11yBtn" type="button" aria-label="Acessibilidade" aria-haspopup="dialog" aria-expanded="false" title="Acessibilidade"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4.4" r="2.3"/><path d="M2.8 9.3c3.1.9 6.2 1.3 9.2 1.3s6.1-.4 9.2-1.3l-.7 2.3c-2.3.6-4.6 1-7 1.1v3.1l2.7 6.2h-2.8L12 17.8 10.6 22H7.8l2.7-6.2v-3.1c-2.4-.1-4.7-.5-7-1.1z"/></svg><span>Acessibilidade</span></button>
       <span class="livePill"><span class="liveDot" id="liveDot"></span><span id="liveLabel">Tempo real ligado</span></span>
       <button class="soundBtn" id="soundBtn" type="button" aria-pressed="true" aria-label="Ligar ou desligar alerta sonoro">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.6a1.6 1.6 0 0 1 1.6 1.6c2.9.7 4.9 3.2 4.9 6.3 0 3.4 1 5.2 2.1 6.7.35.48 0 1.3-.65 1.3H4.05c-.65 0-1-.82-.65-1.3C4.5 15.7 5.5 13.9 5.5 10.5c0-3.1 2-5.6 4.9-6.3A1.6 1.6 0 0 1 12 2.6Z"/><path d="M9.4 19.6a2.6 2.6 0 0 0 5.2 0Z"/></svg>
@@ -2650,7 +2651,8 @@
           ? '<span class="respDot"></span><span class="respName">Atendido pela equipe</span>'
           : '<span class="respDot none"></span>Sem responsável';
     var bubble = it.unread ? '<span class="unreadBubble" aria-label="'+it.unread+' mensagens não lidas">'+it.unread+"</span>" : "";
-    var clickable = it.whatsappPhone ? ' clickable" data-chat-phone="'+esc(it.whatsappPhone)+'" data-chat-name="'+esc(it.name)+'" tabindex="0" role="button" aria-label="Abrir conversa com '+esc(it.name) : "";
+    var clickable = it.whatsappPhone ? ' clickable" data-chat-phone="'+esc(it.whatsappPhone)+'" data-chat-name="'+esc(it.name)+'" tabindex="0" role="button" aria-label="Abrir conversa com '+esc(it.name)
+      : it.kind === "cadastro" ? ' clickable" data-enroll-id="'+esc(it.id)+'" tabindex="0" role="button" aria-label="Abrir cadastro de '+esc(it.name) : "";
     return '<article class="card'+(it.cat==="aguardando"?" isNew":"")+clickable+'">' +
       '<div class="cardHead">' +
         '<div class="avatar '+avatarColor(it.name)+'">'+esc(initials(it.name))+"</div>" +
@@ -2671,7 +2673,8 @@
   var ICO_UNDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3.5 4.5 3.5 9.5 8.5 9.5"/><path d="M4.4 9.5A8.6 8.6 0 1 1 3.4 15.5"/></svg>';
   function actionsFor(it){
     if (it.kind === "cadastro"){
-      return (it.cat === "finalizada"
+      return '<button type="button" class="btn solid" data-act="open-enroll" data-id="'+esc(it.id)+'">Abrir</button>' +
+        (it.cat === "finalizada"
         ? '<button type="button" class="btn" data-act="reopen-enroll" data-id="'+esc(it.id)+'">' + ICO_UNDO + 'Reabrir cadastro</button>'
         : '<button type="button" class="btn done" data-act="attend-enroll" data-id="'+esc(it.id)+'">' + ICO_CHECK + 'Finalizar</button>');
     }
@@ -2987,6 +2990,62 @@
         if (btn) btn.disabled = false;
       });
   }
+
+  function openEnrollDetail(id){
+    var e = enrollments.filter(function(x){ return String(x.id) === String(id); })[0];
+    if (!e) return;
+    var old = $("enrollOverlay"); if (old) old.remove();
+    var done = enrollAttended(e);
+    var place = [e.city, e.state].filter(Boolean).join(" / ");
+    var phone = digitsOf(e.whatsapp || "");
+    var hasChat = phone && tickets.some(function(t){ return isWhatsAppTicket(t) && digitsOf(t.contact) === phone; });
+    function row(k, v){ return v ? '<div class="infoRow"><span class="k">'+esc(k)+'</span><span class="v">'+esc(v)+"</span></div>" : ""; }
+    var ov = document.createElement("div");
+    ov.id = "enrollOverlay"; ov.className = "menuOverlay";
+    ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+    ov.setAttribute("aria-label", "Cadastro de " + (e.name || ""));
+    ov.innerHTML = '<div class="menuCard">' +
+      '<button class="menuCloseX" type="button" data-enroll-close aria-label="Fechar">✕</button>' +
+      "<h3>📝 Cadastro — " + esc(e.name || "Sem nome") + "</h3>" +
+      '<p class="menuSub">Pedido de matrícula pelo site · ' + esc(protocolOf(e.id)) + " · " +
+        esc(new Date(e.created_at).toLocaleString("pt-BR", {day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})) + "</p>" +
+      '<div class="infoGrid">' +
+        row("Status", done ? "Finalizado" : "Aguardando (não lido)") +
+        row("Idioma", e.language) + row("Nível", e.level) +
+        row("Cidade / UF", place) +
+        row("WhatsApp", e.whatsapp ? phoneLabel(e.whatsapp) : "") +
+        row("Melhor horário", e.best_time) +
+      "</div>" +
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">' +
+        (hasChat ? '<button type="button" class="btn solid" data-enroll-chat>Abrir conversa</button>' : "") +
+        (done
+          ? '<button type="button" class="btn" data-enroll-reopen>Reabrir cadastro</button>'
+          : '<button type="button" class="btn done" data-enroll-finish>Finalizar</button>') +
+        '<button type="button" class="btn" data-enroll-close>Fechar</button>' +
+      "</div></div>";
+    document.body.appendChild(ov);
+    function close(){ ov.remove(); document.removeEventListener("keydown", onKey); }
+    function onKey(ev){ if (ev.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    ov.addEventListener("click", function(ev){ if (ev.target === ov) close(); });
+    Array.prototype.forEach.call(ov.querySelectorAll("[data-enroll-close]"), function(b){
+      b.addEventListener("click", close);
+    });
+    var chatBtn = ov.querySelector("[data-enroll-chat]");
+    if (chatBtn) chatBtn.addEventListener("click", function(){ close(); openChat(phone, e.name); });
+    var finBtn = ov.querySelector("[data-enroll-finish]");
+    if (finBtn) finBtn.addEventListener("click", function(){
+      updateRow("enrollment_requests", e.id, {status:"atendido"}, "Cadastro finalizado ✓", finBtn);
+      close();
+    });
+    var reBtn = ov.querySelector("[data-enroll-reopen]");
+    if (reBtn) reBtn.addEventListener("click", function(){
+      updateRow("enrollment_requests", e.id, {status:"novo"}, "Cadastro voltou para aguardando.", reBtn);
+      close();
+    });
+    var first = ov.querySelector("[data-enroll-close]");
+    if (first) first.focus();
+  }
   function wireActions(box){
     Array.prototype.forEach.call(box.querySelectorAll("[data-act]"), function(btn){
       btn.addEventListener("click", function(ev){
@@ -2995,6 +3054,7 @@
         var phone = btn.getAttribute("data-phone");
         ensureAudio();
         if (act==="open-chat") openChat(phone, btn.getAttribute("data-name"));
+        else if (act==="open-enroll") openEnrollDetail(id);
         else if (act==="attend-enroll") updateRow("enrollment_requests", id, {status:"atendido"}, "Cadastro finalizado ✓", btn);
         else if (act==="reopen-enroll") updateRow("enrollment_requests", id, {status:"novo"}, "Cadastro voltou para aguardando.", btn);
         else if (act==="assume" && phone) assumeConversation(phone, btn.getAttribute("data-name"), btn);
@@ -3007,6 +3067,18 @@
         else if (act==="resolve") updateRow("support_tickets", id, {status:"resolvido"}, "Atendimento finalizado ✓", btn);
         else if (act==="back-new") updateRow("support_tickets", id, {status:"novo", assignee:null}, "Chamado voltou para aguardando.", btn);
         else if (act==="reopen-ticket") updateRow("support_tickets", id, {status:"novo", assignee:null}, "Chamado reaberto.", btn);
+      });
+    });
+    Array.prototype.forEach.call(box.querySelectorAll("[data-enroll-id]"), function(card){
+      card.addEventListener("click", function(ev){
+        if (ev.target.closest && ev.target.closest("[data-act]")) return;
+        openEnrollDetail(card.getAttribute("data-enroll-id"));
+      });
+      card.addEventListener("keydown", function(ev){
+        if ((ev.key === "Enter" || ev.key === " ") && ev.target === card){
+          ev.preventDefault();
+          openEnrollDetail(card.getAttribute("data-enroll-id"));
+        }
       });
     });
     Array.prototype.forEach.call(box.querySelectorAll("[data-chat-phone]"), function(card){
@@ -3564,9 +3636,9 @@
 </script>
 <!-- SB acessibilidade: alto contraste, fonte, movimento reduzido -->
 <style>
-#sbA11yBtn{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:100000;width:48px;height:48px;border-radius:50%;border:2px solid #6d28d9;background:#fff;color:#6d28d9;font-size:24px;line-height:1;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.28);display:grid;place-items:center;padding:0}
+#sbA11yBtn{display:inline-flex;align-items:center;gap:8px;cursor:pointer;background:#fff;border:1.5px solid #ddd2f7;color:#6d28d9;border-radius:999px;padding:8px 14px;font-weight:800;font-size:.83rem;white-space:nowrap;flex:none}#sbA11yBtn svg{width:20px;height:20px;flex:none}
 #sbA11yBtn:hover{background:#f3efff}
-#sbA11yPanel{position:fixed;left:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:100001;width:min(300px,calc(100vw - 32px));background:#fff;color:#241536;border:2px solid #6d28d9;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.35);padding:16px;font-family:system-ui,sans-serif}
+#sbA11yPanel{position:fixed;right:16px;top:76px;z-index:100001;width:min(300px,calc(100vw - 32px));background:#fff;color:#241536;border:2px solid #6d28d9;border-radius:18px;box-shadow:0 24px 60px rgba(0,0,0,.35);padding:16px;font-family:system-ui,sans-serif;max-height:calc(100dvh - 92px);overflow:auto}
 #sbA11yPanel[hidden]{display:none}
 #sbA11yPanel h2{font-size:17px;margin:0 0 4px}
 #sbA11yPanel p{font-size:13px;margin:0 0 12px;color:#5b5470}
@@ -3577,7 +3649,7 @@
 #sbA11yPanel .sbA11yFont{display:flex;gap:6px}
 #sbA11yPanel .sbA11yFont button{min-width:44px;min-height:40px;border-radius:12px;border:2px solid #6d28d9;background:#fff;color:#6d28d9;font-weight:900}
 #sbA11yPanel .sbA11yReset{width:100%;min-height:42px;margin-top:10px;border-radius:12px;border:0;background:#f3efff;color:#6d28d9;font-weight:800}
-@media(max-width:820px){#sbA11yBtn{left:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:46px;height:46px}#sbA11yPanel{left:12px;bottom:calc(152px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 170px);overflow:auto}}
+@media(max-width:820px){#sbA11yBtn{padding:7px 9px;font-size:.76rem;gap:5px}#sbA11yBtn svg{width:18px;height:18px}#sbA11yPanel{right:12px;top:68px;max-height:calc(100dvh - 84px)}}@media(max-width:760px){.appHeader{gap:8px;padding:9px 10px}.headerBrand{gap:8px}.headerBrand .name{font-size:.94rem}.headerRight{gap:6px}.userPill .who{max-width:42px}}
 :focus-visible{outline:3px solid #f59e0b!important;outline-offset:2px!important}
 html[data-a11y-font="90"]{font-size:14.4px}html[data-a11y-font="112"]{font-size:17.92px}html[data-a11y-font="125"]{font-size:20px}
 html[data-a11y-font="90"] .wrap#app{zoom:.9}html[data-a11y-font="112"] .wrap#app{zoom:1.12}html[data-a11y-font="125"] .wrap#app{zoom:1.25}
@@ -3606,10 +3678,12 @@ html.a11y-contrast ::placeholder{color:#ddd!important;opacity:1}
   if(f)f.textContent=pref.font+"%";
  }
  function build(){
-  if(document.getElementById("sbA11yBtn"))return;
+  var existing=document.getElementById("sbA11yBtn");
+  if(existing&&existing.dataset.sbA11yReady)return;
   var isSchool=!!document.querySelector(".wrap#app");
-  var btn=document.createElement("button");btn.id="sbA11yBtn";btn.type="button";
-  btn.setAttribute("aria-label","Acessibilidade");btn.setAttribute("aria-haspopup","dialog");btn.setAttribute("aria-expanded","false");btn.title="Acessibilidade";btn.textContent="♿";
+  var btn=existing||document.createElement("button");btn.id="sbA11yBtn";btn.type="button";btn.dataset.sbA11yReady="1";
+  btn.setAttribute("aria-label","Acessibilidade");btn.setAttribute("aria-haspopup","dialog");btn.setAttribute("aria-expanded","false");btn.title="Acessibilidade";
+  if(!btn.innerHTML.trim())btn.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="4.4" r="2.3"/><path d="M2.8 9.3c3.1.9 6.2 1.3 9.2 1.3s6.1-.4 9.2-1.3l-.7 2.3c-2.3.6-4.6 1-7 1.1v3.1l2.7 6.2h-2.8L12 17.8 10.6 22H7.8l2.7-6.2v-3.1c-2.4-.1-4.7-.5-7-1.1z"/></svg>';
   var panel=document.createElement("div");panel.id="sbA11yPanel";panel.hidden=true;
   panel.setAttribute("role","dialog");panel.setAttribute("aria-label","Opções de acessibilidade");
   panel.innerHTML="<h2>Acessibilidade</h2><p>Suas escolhas ficam salvas neste aparelho.</p>"
@@ -3618,11 +3692,11 @@ html.a11y-contrast ::placeholder{color:#ddd!important;opacity:1}
    +'<div class="sbA11yRow"><span>Reduzir animações</span><button type="button" class="sbA11yToggle" id="sbA11yMotion" aria-pressed="false">Desligado</button></div>'
    +'<div class="sbA11yRow"><span>Tamanho da fonte<br><small id="sbA11yFontVal">100%</small></span><span class="sbA11yFont"><button type="button" id="sbA11yFontDown" aria-label="Diminuir fonte">A−</button><button type="button" id="sbA11yFontUp" aria-label="Aumentar fonte">A+</button></span></div>'
    +'<button type="button" class="sbA11yReset" id="sbA11yReset">Voltar ao padrão</button>';
-  document.body.appendChild(btn);document.body.appendChild(panel);
+  if(!btn.parentNode)document.body.appendChild(btn);document.body.appendChild(panel);
   function toggle(open){panel.hidden=!open;btn.setAttribute("aria-expanded",String(open));if(open){var f=panel.querySelector("button");if(f)f.focus()}}
   btn.addEventListener("click",function(){toggle(panel.hidden)});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!panel.hidden){toggle(false);btn.focus()}});
-  document.addEventListener("click",function(e){if(!panel.hidden&&!panel.contains(e.target)&&e.target!==btn)toggle(false)});
+  document.addEventListener("click",function(e){if(!panel.hidden&&!panel.contains(e.target)&&!btn.contains(e.target))toggle(false)});
   document.getElementById("sbA11yContrast").addEventListener("click",function(){pref.contrast=!pref.contrast;apply()});
   document.getElementById("sbA11yMotion").addEventListener("click",function(){pref.motion=!pref.motion;apply()});
   document.getElementById("sbA11yFontUp").addEventListener("click",function(){var i=steps.indexOf(pref.font);if(i<steps.length-1)pref.font=steps[i+1];apply()});
