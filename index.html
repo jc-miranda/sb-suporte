@@ -559,7 +559,11 @@
   .bubbleRow{display:flex;flex-direction:column;align-items:flex-start}
   .bubbleRow.out{align-items:flex-end}
   .bName{font-size:.78rem;font-weight:800;color:var(--app-violet-2);margin:0 4px 2px}
-  .bubble .bChecks{color:#7dd3fc;font-weight:800;letter-spacing:-2px;margin-left:5px}
+  .bubble .bChecks{color:#e0e7ff;font-weight:800;letter-spacing:-2px;margin-left:5px;white-space:nowrap}
+  .bubble .bChecks.read{color:#7dd3fc}
+  .bubble .bChecks.failed{color:#fecdd3;letter-spacing:0}
+  .bubble .deliveryLabel{font-weight:800;margin-left:5px;white-space:nowrap}
+  .bubble .deliveryLabel.failed{color:#fecdd3}
   .quoteBlock{display:block;background:rgba(255,255,255,.22);border-left:3.5px solid #c4b5fd;border-radius:9px;padding:7px 10px;margin-bottom:7px;font-size:.86rem;line-height:1.45}
   .bubbleRow.in .quoteBlock{background:#f1f5f9;border-left-color:#a78bfa;color:#475569}
   .quoteBlock .qLabel{display:block;font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.85;margin-bottom:2px}
@@ -1456,8 +1460,12 @@
   function digitsOf(s){ return String(s||"").replace(/\D/g,""); }
   function phoneLabel(s){
     var d = digitsOf(s);
-    if (d.length===11) return "("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7);
-    if (d.length===10) return "("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6);
+    if (d.length===13 && d.slice(0,2)==="55") return "+55 ("+d.slice(2,4)+") "+d.slice(4,9)+"-"+d.slice(9);
+    if (d.length===12 && d.slice(0,2)==="55") return "+55 ("+d.slice(2,4)+") "+d.slice(4,8)+"-"+d.slice(8);
+    if (d.length===11 && d.charAt(0)==="1") return "+1 "+d.slice(1,4)+"-"+d.slice(4,7)+"-"+d.slice(7);
+    if (d.length===11) return "+55 ("+d.slice(0,2)+") "+d.slice(2,7)+"-"+d.slice(7);
+    if (d.length===10) return "+55 ("+d.slice(0,2)+") "+d.slice(2,6)+"-"+d.slice(6);
+    if (d.length>=8) return "+"+d;
     return s || "—";
   }
   function enrollAttended(e){ return /atendid|conclu|resolv|done|handled/.test(String(e&&e.status||"").toLowerCase()); }
@@ -3211,7 +3219,18 @@
       var ratingNote = (!out && r.rating && parseRatingAnswer(r.message) === r.rating)
         ? '<span class="ratingNote">Pesquisa de satisfação respondida: ' + esc(ratingLabel(r.rating)) + "</span>" : "";
       var nameHtml = out ? '<div class="bName">' + esc(r.assignee || "Você") + "</div>" : "";
-      var checks = out ? '<span class="bChecks" aria-hidden="true">✓✓</span>' : "";
+      var delivery = out ? (r.delivery_status || (r.whatsapp_message_id && String(r.whatsapp_message_id).indexOf("local-") !== 0 ? "sent" : "")) : "";
+      var deliveryMap = {
+        sent:{icon:"✓",label:"Enviada",title:"Aceita pelo WhatsApp; aguardando entrega"},
+        delivered:{icon:"✓✓",label:"Entregue",title:"Entregue no WhatsApp da pessoa"},
+        read:{icon:"✓✓",label:"Lida",title:"Lida pela pessoa",cls:"read"},
+        failed:{icon:"⚠",label:"Falhou" + (r.delivery_error_code ? " #" + r.delivery_error_code : ""),title:r.delivery_error_title || "O WhatsApp informou falha na entrega",cls:"failed"}
+      };
+      var dInfo = deliveryMap[delivery];
+      var checks = dInfo
+        ? '<span class="bChecks ' + (dInfo.cls || "") + '" title="' + esc(dInfo.title) + '" aria-label="' + esc(dInfo.label) + '">' + dInfo.icon + '</span>' +
+          '<span class="deliveryLabel ' + (dInfo.cls || "") + '" title="' + esc(dInfo.title) + '">' + esc(dInfo.label) + "</span>"
+        : "";
       var replyHtml = !out
         ? '<button type="button" class="replyBtn" data-reply-id="' + esc(r.id) + '">↩ Responder citando</button>' : "";
       var mediaHtml = (r.media_id || r.media_type)
