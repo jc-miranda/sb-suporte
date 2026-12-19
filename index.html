@@ -92,11 +92,17 @@
   }
   .field input{
     width:100%;padding:13px 14px;border:1px solid #e2e8f0;border-radius:12px;
-    background:#f4f7fb;color:#0f172a;outline:none;
+    background:#ffffff;color:#000000;outline:none;
     font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.92rem;
   }
   .field input::placeholder{color:#a3b1c6;font-size:.84rem}
   .field input:focus{border-color:#6366f1;background:#ffffff;box-shadow:0 0 0 3px rgba(99,102,241,.18)}
+  /* Autofill do navegador: sem caixa cinza, fundo branco e texto preto */
+  .field input:-webkit-autofill,.field input:-webkit-autofill:hover,.field input:-webkit-autofill:focus,.field input:-webkit-autofill:active,.field input:autofill{
+    -webkit-text-fill-color:#000000!important;color:#000000!important;caret-color:#000000;
+    -webkit-box-shadow:0 0 0 1000px #ffffff inset!important;box-shadow:0 0 0 1000px #ffffff inset!important;
+    background-color:#ffffff!important;transition:background-color 9999s ease-in-out 0s;
+  }
   .pwWrap{position:relative}
   .pwWrap input{padding-right:48px}
   .eyeBtn{
@@ -601,6 +607,31 @@
   .chatComposer textarea::placeholder{color:#9ca3af}
   .chatComposer textarea:focus{border-color:var(--app-violet);box-shadow:0 0 0 3px rgba(124,58,237,.16)}
   .chatComposer .btn{flex:none;justify-content:center;padding:12px 20px;border-radius:14px}
+  .chatDotsWrap{position:relative;flex:none}
+  .chatDots{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--app-line);background:#fff;color:#4b4560;font-size:1.25rem;font-weight:900;cursor:pointer;line-height:1}
+  .chatDots:hover,.chatDots[aria-expanded="true"]{background:#ede9fe;color:var(--app-violet-2)}
+  .chatMenu{position:absolute;top:50px;right:0;width:min(300px,86vw);background:#fff;border:1px solid var(--app-line);border-radius:16px;box-shadow:0 18px 44px rgba(30,27,46,.22);padding:8px;z-index:80}
+  .chatMenu button{display:block;width:100%;text-align:left;border:0;background:none;cursor:pointer;font:inherit;font-weight:750;color:#26203d;padding:11px 12px;border-radius:11px}
+  .chatMenu button:hover{background:#f5f3ff}
+  .chatMenu button small{display:block;font-weight:600;color:var(--app-muted);font-size:.8rem;margin-top:2px;line-height:1.35}
+  .chatMenu button.danger{color:#dc2626}
+  .chatMenu .transferList{border-top:1px solid var(--app-line);margin-top:6px;padding-top:6px;max-height:220px;overflow:auto}
+  .chatMenu .transferList .tHead{font-size:.75rem;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--app-muted);padding:6px 12px}
+  .clientPanel{position:absolute;top:0;right:0;bottom:0;width:min(350px,94vw);background:#fff;border-left:1px solid var(--app-line);box-shadow:-16px 0 38px rgba(30,27,46,.16);z-index:70;overflow-y:auto;padding:18px}
+  .clientPanel h3{margin:0;font-size:1.05rem;color:#17132a}
+  .clientPanel .cpHead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+  .clientPanel .cpSub{color:var(--app-muted);font-size:.88rem;line-height:1.5;word-break:break-word}
+  .clientPanel section{border-top:1px solid var(--app-line);padding:14px 0}
+  .clientPanel h4{margin:0 0 9px;font-size:.82rem;letter-spacing:.05em;text-transform:uppercase;color:#4b4560}
+  .clientPanel input,.clientPanel textarea{width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--app-line);border-radius:11px;font:inherit;outline:none}
+  .clientPanel input:focus,.clientPanel textarea:focus{border-color:var(--app-violet);box-shadow:0 0 0 3px rgba(124,58,237,.16)}
+  .tagChip{display:inline-flex;gap:6px;align-items:center;background:#ede9fe;color:var(--app-violet-2);font-weight:800;font-size:.82rem;border-radius:999px;padding:5px 6px 5px 11px;margin:0 6px 7px 0}
+  .tagChip button{border:0;background:#fff;color:var(--app-violet-2);border-radius:50%;width:20px;height:20px;cursor:pointer;font-weight:900;line-height:1}
+  .cpRow{display:flex;gap:8px;margin-top:8px}.cpRow input{flex:1;min-width:0}
+  .cpNote{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:10px 12px;margin-bottom:8px;line-height:1.45;font-size:.92rem;white-space:pre-wrap;word-break:break-word}
+  .cpNote small{display:block;color:#92400e;font-weight:700;margin-bottom:3px}
+  .cpMedia{font-size:.9rem;line-height:1.6;color:#4b4560;word-break:break-word}
+  .cpClose{position:absolute;top:12px;right:12px;width:36px;height:36px;border:0;border-radius:50%;background:#f3f4f6;color:#6b7280;cursor:pointer;font-weight:900}
   @media (max-width:760px){
     .chatOverlay{inset:0;z-index:95}
     .chatCard{width:100%;height:100dvh;border-radius:0}
@@ -1224,6 +1255,19 @@
         <button class="chatHeadBtn" id="chatHistoryBtn" type="button" aria-expanded="false" aria-controls="chatHistoryInfo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>Histórico</button>
         <button class="chatHeadBtn" id="chatSearchBtn" type="button" aria-expanded="false" aria-controls="chatSearchRow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>Buscar na conversa</button>
       </div>
+      <div class="chatDotsWrap">
+        <button class="chatDots" id="chatDots" type="button" aria-label="Opções da conversa" aria-haspopup="menu" aria-expanded="false">⋮</button>
+        <div class="chatMenu hidden" id="chatMenu" role="menu" aria-label="Opções da conversa">
+          <button type="button" role="menuitem" data-menu-act="panel">Painel do cliente</button>
+          <button type="button" role="menuitem" data-menu-act="transfer">Transferir</button>
+          <div class="transferList hidden" id="transferList"></div>
+          <button type="button" role="menuitem" data-menu-act="reactivate">Reativar agente</button>
+          <button type="button" role="menuitem" data-menu-act="protocol">Gerar protocolo</button>
+          <button type="button" role="menuitem" data-menu-act="audit">Auditado<small>Registra que você conferiu e considerou tudo atendido.</small></button>
+          <button type="button" role="menuitem" data-menu-act="finish-rating">Finalizar com pesquisa<small>Finaliza e envia a pesquisa de satisfação.</small></button>
+          <button type="button" role="menuitem" class="danger" data-menu-act="finish">Finalizar</button>
+        </div>
+      </div>
       <button class="chatCloseX" id="chatClose" type="button" aria-label="Fechar conversa">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
       </button>
@@ -1253,6 +1297,16 @@
       <textarea id="chatInput" rows="2" maxlength="4096" placeholder="Escreva sua resposta…" aria-label="Mensagem para enviar no WhatsApp"></textarea>
       <button class="btn solid" id="chatSend" type="submit">Enviar</button>
     </form>
+    <aside class="clientPanel hidden" id="clientPanel" aria-label="Painel do cliente">
+      <button class="cpClose" id="clientPanelClose" type="button" aria-label="Fechar painel do cliente">✕</button>
+      <div class="cpHead"><div class="avatar" id="cpAvatar">?</div><div><h3 id="cpName">Cliente</h3><div class="cpSub" id="cpSub"></div></div></div>
+      <div class="cpSub" id="cpMeta"></div>
+      <section><h4>Buscar na conversa</h4><input id="cpSearch" type="search" placeholder="Buscar nas mensagens…" aria-label="Buscar na conversa pelo painel" /></section>
+      <section><h4>Mídias e arquivos</h4><div class="cpMedia" id="cpMedia">Nenhuma mídia ou arquivo nesta conversa.</div></section>
+      <section><h4>Histórico</h4><div class="cpMedia" id="cpHistory"></div></section>
+      <section><h4>Etiquetas</h4><div id="cpTags"></div><div class="cpRow"><input id="cpTagInput" type="text" maxlength="40" placeholder="Nova etiqueta" aria-label="Nova etiqueta" /><button class="btn solid" id="cpTagAdd" type="button">Adicionar</button></div></section>
+      <section><h4>Notas internas</h4><div id="cpNotes"></div><textarea id="cpNoteInput" rows="3" maxlength="2000" placeholder="Nota visível só para a equipe…" aria-label="Nova nota interna"></textarea><div class="cpRow"><button class="btn solid" id="cpNoteAdd" type="button">Salvar nota</button></div></section>
+    </aside>
   </div>
 </div>
 
@@ -2614,7 +2668,7 @@
           (it.wasFinished ? '<button type="button" class="btn" data-act="audit" data-phone="'+esc(it.whatsappPhone)+'">' + ICO_CHECK + 'Auditado</button>' : "");
       if (it.cat === "em_atendimento")
         return openBtn + (it.bot ? '<button type="button" class="btn solid" data-act="assume" data-id="'+esc(it.id)+'" data-phone="'+esc(it.whatsappPhone)+'" data-name="'+esc(it.name)+'">' + ICO_PERSON + 'Assumir</button>' : "") + '<button type="button" class="btn done" data-act="resolve" data-id="'+esc(it.id)+'" data-phone="'+esc(it.whatsappPhone)+'">' + ICO_CHECK + 'Finalizar sem mensagem</button>' +
-          '<button type="button" class="btn done" data-act="resolve-rating" data-phone="'+esc(it.whatsappPhone)+'" data-name="'+esc(it.name)+'">★ Finalizar com avaliação</button>' +
+          '<button type="button" class="btn done" data-act="resolve-rating" data-phone="'+esc(it.whatsappPhone)+'" data-name="'+esc(it.name)+'">★ Finalizar com pesquisa</button>' +
           '<button type="button" class="btn" data-act="back-new" data-id="'+esc(it.id)+'" data-phone="'+esc(it.whatsappPhone)+'">' + ICO_UNDO + 'Voltar para aguardando</button>';
       return openBtn + '<button type="button" class="btn" data-act="reopen-ticket" data-id="'+esc(it.id)+'" data-phone="'+esc(it.whatsappPhone)+'">' + ICO_UNDO + 'Reabrir chamado</button>';
     }
@@ -2722,6 +2776,123 @@
     return sb.from("whatsapp_bot_state").update(patch).eq("contact", phone)
       .then(function(){}, function(){});
   }
+
+  function greetingFor(name){
+    var first = String(name||"").trim().split(/\s+/)[0] || "Suporte";
+    var hour;
+    try { hour = parseInt(new Intl.DateTimeFormat("pt-BR",{hour:"numeric",hour12:false,timeZone:"America/Fortaleza"}).format(new Date()),10); }
+    catch(e){ hour = new Date().getHours(); }
+    var part = hour < 12 ? "bom dia" : (hour < 18 ? "boa tarde" : "boa noite");
+    return "Olá, " + part + ", sou " + first + ". Como posso te ajudar?";
+  }
+  var chatMeta = null;
+  function loadChatMeta(){
+    chatMeta = null;
+    if (!chatPhone) return Promise.resolve(null);
+    var phone = chatPhone;
+    return sb.from("support_conversation_meta").select("*").eq("contact", phone).maybeSingle()
+      .then(function(r){ if (chatPhone === phone){ chatMeta = r.data || {contact:phone,tags:[],notes:[],protocol_code:null}; renderClientPanel(); } return chatMeta; })
+      .catch(function(){ if (chatPhone === phone){ chatMeta = {contact:phone,tags:[],notes:[],protocol_code:null}; renderClientPanel(); } return chatMeta; });
+  }
+  function saveChatMeta(patch){
+    var base = chatMeta || {contact:chatPhone,tags:[],notes:[],protocol_code:null};
+    var row = {contact:chatPhone, tags:base.tags||[], notes:base.notes||[],
+      protocol_code:base.protocol_code||null, updated_at:new Date().toISOString(),
+      updated_by:me ? me.email : null};
+    Object.keys(patch||{}).forEach(function(k){ row[k]=patch[k]; });
+    return sb.from("support_conversation_meta").upsert(row).select("*").single().then(function(r){
+      if (r.error) throw r.error;
+      chatMeta = r.data; renderClientPanel(); return chatMeta;
+    });
+  }
+  function renderClientPanel(){
+    var panel = $("clientPanel"); if (!panel || !chatPhone) return;
+    var rows = chatRows().filter(function(r){ return !isEventRow(r); });
+    $("cpAvatar").textContent = initials(chatName);
+    $("cpAvatar").className = "avatar " + avatarColor(chatName);
+    $("cpName").textContent = chatName;
+    $("cpSub").textContent = phoneLabel(chatPhone) + " · WhatsApp";
+    var open = rows.filter(function(r){ return ticketStatusKey(r.status)==="em_atendimento"; })[0];
+    var assignee = open && open.assignee ? open.assignee : "";
+    var proto = chatMeta && chatMeta.protocol_code ? chatMeta.protocol_code : protocolOf(rows.length ? rows[0].id : "");
+    $("cpMeta").textContent = "Protocolo " + proto + (assignee ? " · Responsável: " + assignee : " · Aguardando atendimento");
+    var media = rows.filter(function(r){ return /\[(imagem|áudio|audio|vídeo|video|documento|arquivo|sticker|localização)\]/i.test(String(r.message||"")) || /https?:\/\//i.test(String(r.message||"")); });
+    $("cpMedia").innerHTML = media.length ? media.map(function(r){
+      return "<div>" + esc(new Date(r.created_at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})) + " — " + esc(String(r.message||"").slice(0,180)) + "</div>";
+    }).join("") : "Nenhuma mídia ou arquivo nesta conversa.";
+    var ratingRow = rows.filter(function(r){ return r.rating; })[0];
+    $("cpHistory").innerHTML = rows.length
+      ? esc(rows.length + (rows.length===1?" mensagem":" mensagens") + " · primeira " +
+          new Date(rows[0].created_at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) +
+          " · última " + new Date(rows[rows.length-1].created_at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"})) +
+        (ratingRow ? "<br>Pesquisa de satisfação respondida: " + esc(ratingLabel(ratingRow.rating)) : "")
+      : "Nenhuma mensagem ainda.";
+    var tags = (chatMeta && chatMeta.tags) || [];
+    $("cpTags").innerHTML = tags.length ? tags.map(function(t,i){
+      return '<span class="tagChip">'+esc(t)+'<button type="button" data-tag-del="'+i+'" aria-label="Remover etiqueta '+esc(t)+'">✕</button></span>';
+    }).join("") : '<span class="cpSub">Sem etiquetas.</span>';
+    Array.prototype.forEach.call($("cpTags").querySelectorAll("[data-tag-del]"), function(btn){
+      btn.addEventListener("click", function(){
+        var next = tags.slice(); next.splice(parseInt(btn.getAttribute("data-tag-del"),10),1);
+        saveChatMeta({tags:next}).then(function(){ toast("Etiqueta removida."); })
+          .catch(function(){ toast("Não consegui salvar a etiqueta agora."); });
+      });
+    });
+    var notes = (chatMeta && chatMeta.notes) || [];
+    $("cpNotes").innerHTML = notes.length ? notes.slice().reverse().map(function(n){
+      return '<div class="cpNote"><small>'+esc(n.author||"Equipe")+" · "+
+        esc(n.at ? new Date(n.at).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}) : "")+
+        "</small>"+esc(n.text||"")+"</div>";
+    }).join("") : '<p class="cpSub">Sem notas internas.</p>';
+  }
+  function toggleChatMenu(force){
+    var menu = $("chatMenu");
+    var open = typeof force === "boolean" ? force : menu.classList.contains("hidden");
+    menu.classList.toggle("hidden", !open);
+    $("chatDots").setAttribute("aria-expanded", open ? "true" : "false");
+    if (!open) $("transferList").classList.add("hidden");
+  }
+  function transferConversation(targetName, btn){
+    if (!chatPhone || !targetName) return;
+    if (btn) btn.disabled = true;
+    var phone = chatPhone, name = chatName;
+    setBotState(phone, {paused:true, step:"human"});
+    sb.from("support_tickets").update({assignee:targetName, status:"em_atendimento", audited:false, bot_handled:false})
+      .eq("contact", phone).eq("category","whatsapp").neq("direction","system").then(function(r){
+        if (r.error) throw r.error;
+        logEvent(phone, name, "transferred", "Conversa transferida de " + myName + " para " + targetName);
+        return sendWhatsApp(phone, greetingFor(targetName), name, "em_atendimento")
+          .then(function(){ toast("Conversa transferida para " + targetName + " — apresentação enviada ✓"); })
+          .catch(function(err){ toast("Conversa transferida para " + targetName + ". Apresentação não enviada: " + String(err && err.message || "erro no envio")); });
+      }).then(function(){ toggleChatMenu(false); return loadQueues(false); })
+      .catch(function(err){ toast("Não consegui transferir agora. (" + String(err && err.message || "") + ")"); if (btn) btn.disabled=false; });
+  }
+  function reactivateAgent(){
+    if (!chatPhone) return;
+    if (!botEnabled){ toast("O Robô SB está desligado. Ligue na seção Agente para reativar nesta conversa."); toggleChatMenu(false); return; }
+    var phone = chatPhone;
+    setBotState(phone, {paused:false, step:"menu"});
+    sb.from("support_tickets").update({assignee:"Robô SB", status:"em_atendimento", bot_handled:true, audited:false})
+      .eq("contact", phone).eq("category","whatsapp").neq("direction","system").then(function(r){
+        if (r.error) throw r.error;
+        logEvent(phone, chatName, "agent_reactivated", "Agente reativado por " + myName + " — Robô SB volta a responder");
+        toast("Agente reativado 🤖 — o Robô SB responde na próxima mensagem.");
+        toggleChatMenu(false); return loadQueues(false);
+      }).catch(function(err){ toast("Não consegui reativar o agente agora. (" + String(err && err.message || "") + ")"); });
+  }
+  function generateProtocol(){
+    if (!chatPhone) return;
+    var done = function(code){
+      logEvent(chatPhone, chatName, "protocol", "Protocolo gerado: " + code);
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).catch(function(){});
+      toast("Protocolo " + code + " gerado e copiado ✓");
+      toggleChatMenu(false); renderClientPanel();
+    };
+    if (chatMeta && chatMeta.protocol_code){ done(chatMeta.protocol_code); return; }
+    var code = "SB-" + new Date().getFullYear() + "-" + Math.random().toString(36).slice(2,8).toUpperCase();
+    saveChatMeta({protocol_code:code}).then(function(){ done(code); })
+      .catch(function(){ toast("Não consegui gerar o protocolo agora. Tente de novo."); });
+  }
   function assumeConversation(phone, name, btn){
     var rows = convRows(phone);
     var alreadyMine = rows.some(function(r){
@@ -2734,9 +2905,7 @@
       .eq("contact", phone).eq("category", "whatsapp").neq("direction", "system").then(function(r){
         if (r.error) throw r.error;
         logEvent(phone, name, "assumed", "Atendimento assumido por " + myName);
-        var first = String(myName||"").trim().split(/\s+/)[0] || "Suporte";
-        return sendWhatsApp(phone,
-          "Olá! \u{1F44B} Agora você está sendo atendido por " + first + ". Pode continuar! \u{1F60A}",
+        return sendWhatsApp(phone, greetingFor(myName),
           name, "em_atendimento")
           .then(function(){ toast("Atendimento assumido por você — apresentação enviada ✓"); })
           .catch(function(err){
@@ -2790,7 +2959,7 @@
     var known = convRows(phone).map(function(r){ return r.created_at; }).filter(Boolean).sort();
     var cutoff = known.length ? known[known.length-1] : null;
     var q = sb.from("support_tickets").update({status:"resolvido", audited:true})
-      .eq("contact", phone).eq("category", "whatsapp").neq("direction", "system").eq("status", "novo");
+      .eq("contact", phone).eq("category", "whatsapp").neq("direction", "system").in("status", ["novo","em_atendimento"]);
     if (cutoff) q = q.lte("created_at", cutoff); // só audita o que já estava na tela
     q.then(function(r){
         if (r.error) throw r.error;
@@ -2882,6 +3051,7 @@
     var nearBottom = hist.scrollHeight - hist.scrollTop - hist.clientHeight < 90;
     var rows = chatRows();
     renderChatHistoryInfo(rows);
+    renderClientPanel();
     var term = chatSearch.trim();
     var visible = term ? rows.filter(function(r){
       return (String(r.message||"") + " " + String(r.quoted_text||"")).toLowerCase()
@@ -2978,7 +3148,7 @@
         '<button type="button" class="btn solid" data-chat-act="assume">' + ICO_PERSON + 'Assumir</button>';
     } else if (hasOpen){
       html += '<button type="button" class="btn done" data-chat-act="resolve">' + ICO_CHECK + 'Finalizar sem mensagem</button>' +
-        '<button type="button" class="btn done" data-chat-act="resolve-rating">★ Finalizar com avaliação</button>';
+        '<button type="button" class="btn done" data-chat-act="resolve-rating">★ Finalizar com pesquisa</button>';
     }
     box.innerHTML = html;
     Array.prototype.forEach.call(
@@ -2997,6 +3167,62 @@
     if (!chatPhone) return;
     ensureAudio();
     assumeConversation(chatPhone, chatName, this);
+  });
+
+  $("chatDots").addEventListener("click", function(ev){ ev.stopPropagation(); toggleChatMenu(); });
+  document.addEventListener("click", function(ev){
+    if (!$("chatMenu").classList.contains("hidden") && !ev.target.closest(".chatDotsWrap")) toggleChatMenu(false);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("#chatMenu [data-menu-act]"), function(btn){
+    btn.addEventListener("click", function(){
+      var act = btn.getAttribute("data-menu-act");
+      ensureAudio();
+      if (act === "panel"){ toggleChatMenu(false); $("clientPanel").classList.remove("hidden"); renderClientPanel(); }
+      else if (act === "transfer"){
+        var box = $("transferList");
+        box.classList.remove("hidden");
+        box.innerHTML = '<div class="tHead">Transferir para</div><button type="button" disabled>Carregando equipe…</button>';
+        sb.rpc("list_support_team").then(function(r){
+          if (r.error) throw r.error;
+          var rows = (r.data || []).filter(function(u){
+            return String(u.display_name||"").trim().toLowerCase() !== String(myName||"").trim().toLowerCase();
+          });
+          box.innerHTML = '<div class="tHead">Transferir para</div>' + (rows.length ? rows.map(function(u){
+            return '<button type="button" data-transfer-name="'+esc(u.display_name)+'">'+esc(u.display_name)+
+              '<small>'+esc(u.institutional_email||"")+'</small></button>';
+          }).join("") : '<button type="button" disabled>Nenhum outro suporte cadastrado.</button>');
+          Array.prototype.forEach.call(box.querySelectorAll("[data-transfer-name]"), function(b){
+            b.addEventListener("click", function(){ transferConversation(b.getAttribute("data-transfer-name"), b); });
+          });
+        }).catch(function(){ box.innerHTML = '<div class="tHead">Transferir para</div><button type="button" disabled>Não consegui listar a equipe agora.</button>'; });
+      }
+      else if (act === "reactivate") reactivateAgent();
+      else if (act === "protocol") generateProtocol();
+      else if (act === "audit"){ toggleChatMenu(false); auditConversation(chatPhone, btn); }
+      else if (act === "finish-rating"){ toggleChatMenu(false); finalizeConversation(chatPhone, chatName, true, btn); }
+      else if (act === "finish"){ toggleChatMenu(false); finalizeConversation(chatPhone, chatName, false, btn); }
+    });
+  });
+  $("clientPanelClose").addEventListener("click", function(){ $("clientPanel").classList.add("hidden"); });
+  $("cpSearch").addEventListener("input", function(){
+    chatSearch = this.value; $("chatSearchInput").value = this.value; renderChat(true);
+  });
+  $("cpTagAdd").addEventListener("click", function(){
+    var input = $("cpTagInput"), tag = input.value.trim();
+    if (!tag) return;
+    var tags = ((chatMeta && chatMeta.tags) || []).slice();
+    if (tags.some(function(t){ return t.toLowerCase() === tag.toLowerCase(); })){ toast("Essa etiqueta já está na conversa."); return; }
+    tags.push(tag);
+    saveChatMeta({tags:tags}).then(function(){ input.value=""; toast("Etiqueta adicionada ✓"); })
+      .catch(function(){ toast("Não consegui salvar a etiqueta agora."); });
+  });
+  $("cpNoteAdd").addEventListener("click", function(){
+    var input = $("cpNoteInput"), text = input.value.trim();
+    if (!text) return;
+    var notes = ((chatMeta && chatMeta.notes) || []).slice();
+    notes.push({author:myName, text:text, at:new Date().toISOString()});
+    saveChatMeta({notes:notes}).then(function(){ input.value=""; toast("Nota interna salva ✓"); })
+      .catch(function(){ toast("Não consegui salvar a nota agora."); });
   });
   $("chatQuoteCancel").addEventListener("click", function(){
     chatQuote = null; syncQuoteBar(); $("chatInput").focus();
@@ -3019,11 +3245,16 @@
     av.textContent = initials(chatName);
     av.className = "avatar " + avatarColor(chatName);
     $("chatOverlay").classList.remove("hidden");
+    toggleChatMenu(false);
+    $("clientPanel").classList.add("hidden");
     renderChat(false);
+    loadChatMeta();
     setTimeout(function(){ $("chatInput").focus(); }, 60);
   }
   function closeChat(){
-    chatPhone = null; chatQuote = null; syncQuoteBar();
+    toggleChatMenu(false);
+    $("clientPanel").classList.add("hidden");
+    chatPhone = null; chatMeta = null; chatQuote = null; syncQuoteBar();
     $("chatOverlay").classList.add("hidden");
   }
   $("chatClose").addEventListener("click", closeChat);
