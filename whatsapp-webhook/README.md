@@ -148,10 +148,15 @@ como chamado novo, categoria whatsapp. Responder é dentro do SB Suporte via API
 - Contadores vivem na memória do isolate (zeram ao reciclar). Para
   persistir, criar um KV e ligar ao Worker com o nome `SECURITY_KV`
   (sem mudar código; retenção de 7 dias).
-- Atenção: sem o secret `META_APP_SECRET`, o webhook aceita POST sem
-  conferir assinatura (comportamento anterior mantido para não quebrar a
-  entrada) — agora isso gera alerta `webhook_secret_missing` até o
-  secret ser configurado.
+- Atenção (falha fechada): sem o secret `META_APP_SECRET`, o POST do
+  webhook responde **503** e não processa a mensagem; com secret e
+  assinatura inválida, responde **403**. Nos dois casos gera alerta
+  (`webhook_secret_missing` / `webhook_bad_signature`). Portanto,
+  cadastre `META_APP_SECRET` no Worker **antes** de publicar esta
+  versão do código, senão a entrada do WhatsApp para até o cadastro.
+  Conferido em 2026-12-20: o Worker publicado ainda estava na versão
+  anterior e o secret ainda não existia; a publicação da falha fechada
+  aguarda o cadastro do secret pelo João no Cloudflare.
 
 ## Mídia + transcrição (2026-12-19)
 - Cliente manda imagem/áudio/vídeo/documento/figurinha: webhook grava marcador
