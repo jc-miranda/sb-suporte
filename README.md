@@ -4,7 +4,7 @@ Central de atendimento da SB Idiomas (separada da escola): https://sb-suporte.pa
 
 - `index.html` — central inteira (login só para contas `nome.suporte@sbidiomas.edu.br`, Dashboard, Cadastros, Conversas, Meus atendimentos, Agente).
 - `deploy_sb_suporte.py` — publica no Cloudflare Pages.
-- `supabase-schema.sql` — retrato do recorte do banco em 20/12/2026 (tabelas `support_*`/`whatsapp_*` + `profiles`, policies, funções, triggers e grants). O suporte divide o mesmo banco da escola (não há projeto Supabase separado); o schema `private` não veio no recorte.
+- `supabase-schema.sql` — retrato do recorte do banco em 20/12/2026 (tabelas `support_*`/`whatsapp_*` + `profiles`, policies, funções, triggers e grants). O suporte divide o mesmo banco da escola (não há projeto Supabase separado); o schema `private` (usado pelas funções do WhatsApp) está versionado no repositório da escola, em `supabase-schema-private-2026-12-20.sql`.
 - Deploy: usa a pasta do repositório e o CLI Cloudflare de `CLOUDFLARE_BIN` (ou `cloudflare` no PATH).
 - O webhook exige o secret `META_APP_SECRET`; sem ele, POSTs recebem 503 (falha fechada).
 - `whatsapp-webhook/worker.js` — Cloudflare Worker `sb-suporte-whatsapp`: recebe mensagens da API oficial do WhatsApp (Meta), grava na fila, envia respostas/apresentação/avaliação e roda o Robô SB (desligado por padrão).
