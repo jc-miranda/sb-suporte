@@ -6,21 +6,25 @@
 - GET responde `hub.challenge` quando `hub.verify_token` confere.
 - POST grava cada mensagem recebida em `support_tickets` via RPC `insert_whatsapp_ticket`
   (name = nome do perfil, contact = telefone com DDI, role = WhatsApp, category = whatsapp,
-  status = novo). Duplicata pelo `whatsapp_message_id` é ignorada. Status entregue/lido são ignorados.
+  status = novo). Duplicata pelo `whatsapp_message_id` é ignorada. Status sent/delivered/read/failed são registrados por wamid (ver seção abaixo).
 - Banco: coluna `support_tickets.whatsapp_message_id` (unique) + função
   `public.insert_whatsapp_ticket(text,text,text,text)` security definer, execute para anon/authenticated.
 
 ## Configurar no app Meta (passo manual no navegador logado)
-App "SB Suporte" (ID 3534696233381442) → WhatsApp → Configuração da API / Webhooks:
+App "SB Suporte" novo (ID 1562906592554696, conta sbidiomas.contato@gmail.com, publicado 2026-12-19) → WhatsApp → Configuração da API / Webhooks:
 1. Callback URL: https://sb-suporte-whatsapp.sbidiomas.workers.dev/
 2. Verify token: conteúdo de `verify-token.txt`
 3. Verificar e salvar.
 4. Assinar o campo `messages`.
+5. WABA 30155348810729383 assinada no app SB Suporte (1562906592554696) via
+   Graph `POST /{waba}/subscribed_apps` em 2026-12-19 (conferido com GET:
+   SB Suporte presente; antes só havia o app interno WA DevX). Sem isso a
+   Meta não entrega webhook de mensagem recebida para a ponte.
 Se o número de teste exigir destinatário autorizado, adicionar o celular do João na lista
 "To"/destinatários da tela de teste e confirmar o código que chega no WhatsApp dele.
 
 ## Testar
-João manda "oi" do WhatsApp dele para o número de teste +1 (555) 673-2686.
+João manda "oi" do WhatsApp dele para o número de teste +1 (555) 653-7155 (Phone Number ID 1457559500783093, Messaging account ID 30155348810729383).
 A conversa deve aparecer na fila Conversas do SB Suporte (https://sb-suporte.pages.dev)
 como chamado novo, categoria whatsapp. Responder é dentro do SB Suporte via API (precisa token permanente para envio real).
 
@@ -29,10 +33,11 @@ como chamado novo, categoria whatsapp. Responder é dentro do SB Suporte via API
   - Exige `Authorization: Bearer <sessão Supabase>` de conta de suporte
     (`nome.suporte@sbidiomas.edu.br` ou joao.prof/deborah.prof/dominic.suporte).
   - Corpo: `{ "to": "5561...", "text": "...", "name": "Nome do contato" }`.
-  - Chama Graph API v27.0 `POST /1484661791404478/messages` (type text) usando o
+  - Chama Graph API v27.0 `POST /1457559500783093/messages` (type text) usando o
     secret `WHATSAPP_TOKEN` do Worker. **Sem esse secret, responde 503
-    "Token do WhatsApp ainda não configurado..."** — falta configurar o secret
-    (token permanente do app Meta; nunca colar token no chat).
+    "Token do WhatsApp ainda não configurado..."**. Secret configurado em
+    2026-12-19 (token permanente de system user "Escola SB"; nunca colar token no chat).
+    Falta ainda o secret `META_APP_SECRET` (assinatura do webhook).
   - Sucesso grava a saída em `support_tickets` via RPC `insert_whatsapp_outgoing`
     (`direction='out'`, `status='em_atendimento'`, assignee = atendente).
 - Banco: coluna `support_tickets.direction` (`in`/`out`, padrão `in`);
@@ -168,3 +173,25 @@ como chamado novo, categoria whatsapp. Responder é dentro do SB Suporte via API
   Transferir (setas opostas azul-marinho), Reativar agente (robô roxo),
   Gerar protocolo (prancheta azul), Auditado (check duplo roxo),
   Finalizar com pesquisa (estrela laranja), Finalizar (check+texto vermelhos).
+
+## Erro 131030 resolvido (2026-12-19)
+- Causa: a Meta entrega o wa_id BR sem o 9 (556192167110), mas a lista de
+  destinatários do número de teste tinha o número com o 9 (5561992167110) e
+  confere formato exato → saída recusada (#131030), mesmo removendo/recolocando.
+- Conferido via Graph com o token do Worker: número CONNECTED, WABA assinada
+  no app SB Suporte, token system user válido/sem expiração com os dois escopos.
+  Envio de teste para 5561992167110 retornou 200 (wa_id normalizado sem o 9).
+- Correção permanente no Worker: `normalizeWhatsAppTo` insere o 9 em número BR
+  de 12 dígitos (55+DDD+celular) em todo envio (texto, mídia e robô), mantendo
+  a chave da conversa como veio do webhook. Não há API pública para gerenciar a
+  lista de destinatários de teste — isso continua só no painel da Meta (máx. 5).
+
+## Status de entrega (2026-12-19)
+- Webhook `value.statuses`: Worker registra log `sb_whatsapp_delivery` e grava via RPC
+  `update_whatsapp_delivery_status_v2` (segredo do Worker) em
+  `whatsapp_delivery_events` + colunas `delivery_status`, `delivery_status_at`,
+  `delivery_error_code`, `delivery_error_title` de `support_tickets`, ligado pelo
+  `whatsapp_message_id` (wamid). Status que chegar antes da gravação da saída fica
+  no evento e trigger aplica ao inserir. Não rebaixa read/delivered.
+- Central mostra na bolha de saída: ✓ Enviada, ✓✓ Entregue, ✓✓ azul Lida,
+  ⚠ Falhou #código (título do erro no tooltip). Realtime atualiza.

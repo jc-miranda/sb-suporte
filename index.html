@@ -1125,6 +1125,39 @@
   html[data-theme="dark"] #sbA11yPanel .sbA11yToggle,html[data-theme="dark"] #sbA11yPanel .sbA11yFont button{background:#241547;color:#c4b5fd;border-color:#8b5cf6}
   html[data-theme="dark"] #sbA11yPanel .sbA11yToggle[aria-pressed="true"]{background:#7c3aed;color:#ffffff}
   html[data-theme="dark"] #sbA11yPanel .sbA11yReset{background:#2e1a5e;color:#ddd6fe}
+  /* Topo: botoes/pilulas todos do mesmo tamanho (pedido do Joao) */
+  .headerRight{flex:1 1 auto;justify-content:flex-end;gap:10px}
+  .headerRight>.sbThemeBtn,.headerRight>#sbA11yBtn,.headerRight>.livePill,.headerRight>.soundBtn,.headerRight>.userMenuWrap{flex:1 1 0;min-width:0;max-width:198px}
+  .headerRight>.sbThemeBtn,.headerRight>#sbA11yBtn,.headerRight>.livePill,.headerRight>.soundBtn,.headerRight .userPill{width:100%;height:48px;min-height:48px;padding:0 10px;justify-content:center;gap:6px;font-size:.93rem;font-weight:800;letter-spacing:-.01em}
+  .headerRight .userPill{gap:8px}
+  .headerRight .userPill .avatar{width:36px;height:36px;flex:none}
+  .headerRight .userPill .who{min-width:0}
+  @media(max-width:1240px){
+    .headerRight{gap:8px}
+    .headerRight>.sbThemeBtn,.headerRight>#sbA11yBtn,.headerRight>.livePill,.headerRight>.soundBtn,.headerRight .userPill{padding:0 7px;gap:5px;font-size:.86rem}
+    .headerRight .userPill .who{font-size:.88rem}
+  }
+  @media(max-width:760px){
+    .appHeader{flex-wrap:wrap}
+    .headerRight{flex:1 1 100%;margin-left:0;gap:6px}
+    .headerRight>.sbThemeBtn,.headerRight>#sbA11yBtn,.headerRight>.livePill,.headerRight>.soundBtn,.headerRight>.userMenuWrap{max-width:none}
+    .headerRight>.sbThemeBtn,.headerRight>#sbA11yBtn,.headerRight>.livePill,.headerRight>.soundBtn,.headerRight .userPill{height:44px;min-height:44px;padding:0 6px;gap:5px;font-size:.8rem}
+    .headerRight .userPill .avatar{width:32px;height:32px}
+    .headerRight .userPill .who{font-size:.82rem;max-width:none}
+  }
+  @media(max-width:560px){
+    .headerRight #sbA11yBtn span{display:none}
+    .headerRight .userPill .who{max-width:64px}
+  }
+  /* Topo: conjunto icone+texto no centro geometrico do botao (pedido do Joao).
+     Flex com justify-content:center centra o conjunto inteiro; a grade
+     anterior centrava so o texto e deixava o conjunto deslocado p/ esquerda. */
+  .headerRight>.sbThemeBtn,.headerRight>#sbA11yBtn,.headerRight>.livePill,.headerRight>.soundBtn,.headerRight .userPill{display:flex;align-items:center;justify-content:center;text-align:center}
+  .headerRight>.sbThemeBtn svg,.headerRight>#sbA11yBtn svg,.headerRight>.livePill .liveDot,.headerRight>.soundBtn svg,.headerRight .userPill .avatar,.headerRight .userPill .chev{flex:none}
+  .headerRight>.sbThemeBtn .sbThemeLbl,.headerRight>#sbA11yBtn span,.headerRight>.livePill #liveLabel,.headerRight>.soundBtn .soundLbl,.headerRight .userPill .who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.15;text-align:center}
+  @media(max-width:900px){
+    .headerRight>.livePill{display:none}
+  }
 
 </style>
 </head>

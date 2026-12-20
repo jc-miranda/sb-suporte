@@ -10,7 +10,17 @@
 //                Sem TURNSTILE_SECRET configurado, responde 503 (fail-closed):
 //                nenhum pedido entra sem captcha conferido.
 
-const WHATSAPP_PHONE_NUMBER_ID = "1484661791404478";
+const WHATSAPP_PHONE_NUMBER_ID = "1457559500783093"; // +1 (555) 653-7155, app novo 2026-12-19
+
+// Número BR sem o 9 (wa_id que a Meta entrega no webhook, ex. 556192167110)
+// precisa ir COM o 9 no envio (5561992167110): a lista de destinatários do
+// número de teste confere o formato exato e recusa com erro 131030 sem o 9.
+// Em produção a Meta aceita os dois e normaliza o wa_id de volta.
+function normalizeWhatsAppTo(to) {
+  const d = String(to || "").replace(/\D/g, "");
+  if (/^55\d{2}[6-9]\d{7}$/.test(d)) return d.slice(0, 4) + "9" + d.slice(4);
+  return d;
+}
 const ALLOWED_ORIGINS = new Set([
   "https://sb-suporte.pages.dev",
 ]);
@@ -92,7 +102,7 @@ async function securityStatus(ctx,env){
     last_ip:rec.last_ip||"",
   })).sort((a,b)=>String(b.last_at).localeCompare(String(a.last_at)));
   const alert=events.some(e=>e.last_hour>0&&(SEC_ALERT_TYPES.has(e.event)||e.last_hour>=3));
-  return{ok:true,alert,durable,generated_at:new Date(now).toISOString(),events};
+  return{ok:true,alert,durable,generated_at:new Date(now).toISOString(),events,whatsapp_token_present:!!(env&&env.WHATSAPP_TOKEN),meta_app_secret_present:!!(env&&env.META_APP_SECRET),whatsapp_phone_number_id:WHATSAPP_PHONE_NUMBER_ID};
 }
 function timingSafeEqualStr(a,b){
   const x=String(a||""),y=String(b||"");
@@ -151,6 +161,7 @@ export default {
     }
 
     const rows = [];
+    const deliveryStatuses = [];
     for (const entry of payload.entry || []) {
       for (const change of entry.changes || []) {
         const value = change.value || {};
@@ -168,7 +179,36 @@ export default {
             media: extractMedia(msg),
           });
         }
-        // value.statuses (entregue/lido) são ignorados de propósito.
+        for (const st of value.statuses || []) {
+          if (!st.id || !["sent","delivered","read","failed"].includes(st.status)) continue;
+          const err = Array.isArray(st.errors) && st.errors.length ? st.errors[0] : null;
+          deliveryStatuses.push({
+            whatsapp_message_id: String(st.id).slice(0, 200),
+            status: st.status,
+            status_at: st.timestamp && /^\d+$/.test(String(st.timestamp))
+              ? new Date(Number(st.timestamp) * 1000).toISOString() : new Date().toISOString(),
+            recipient_id: st.recipient_id ? String(st.recipient_id).replace(/\D/g, "").slice(0, 20) : null,
+            error_code: err && Number.isFinite(Number(err.code)) ? Number(err.code) : null,
+            error_title: err ? String(err.title || err.message || "").slice(0, 300) || null : null,
+          });
+        }
+      }
+    }
+
+    for (const st of deliveryStatuses) {
+      console.log(JSON.stringify({sb_whatsapp_delivery:true,...st}));
+      try {
+        const linked = await rpcWorker(env, "update_whatsapp_delivery_status_v2", {
+          p_whatsapp_message_id: st.whatsapp_message_id,
+          p_status: st.status,
+          p_status_at: st.status_at,
+          p_recipient_id: st.recipient_id,
+          p_error_code: st.error_code,
+          p_error_title: st.error_title,
+        });
+        console.log(JSON.stringify({sb_whatsapp_delivery_linked:true,wamid:st.whatsapp_message_id,status:st.status,linked:!!linked}));
+      } catch (err) {
+        console.error("delivery status failed", st.status, String(err && err.message || err));
       }
     }
 
@@ -587,7 +627,7 @@ async function handleSend(request, env, ctx) {
         body: JSON.stringify(Object.assign({
           messaging_product: "whatsapp",
           recipient_type: "individual",
-          to,
+          to: normalizeWhatsAppTo(to),
           type: "text",
           // Com id da mensagem citada: reply nativo. Sem id: citação simples no texto.
           text: { body: (!quotedId && quotedText)
@@ -840,7 +880,7 @@ async function handleSendMedia(request, env, ctx) {
     graphRes = await fetch("https://graph.facebook.com/v27.0/" + WHATSAPP_PHONE_NUMBER_ID + "/messages", {
       method: "POST",
       headers: { Authorization: "Bearer " + env.WHATSAPP_TOKEN, "content-type": "application/json" },
-      body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to, type: media.media_type, [media.media_type]: mediaObj }),
+      body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to: normalizeWhatsAppTo(to), type: media.media_type, [media.media_type]: mediaObj }),
     });
     graphBody = await graphRes.json().catch(() => null);
   } catch { return jsonResponse(request, 502, { ok: false, error: "Não consegui falar com o WhatsApp agora." }); }
@@ -926,7 +966,7 @@ async function botSendGraph(env, to, text) {
   const res = await fetch("https://graph.facebook.com/v27.0/" + WHATSAPP_PHONE_NUMBER_ID + "/messages", {
     method: "POST",
     headers: { Authorization: "Bearer " + env.WHATSAPP_TOKEN, "content-type": "application/json" },
-    body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to, type: "text", text: { body: text, preview_url: false } }),
+    body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual", to: normalizeWhatsAppTo(to), type: "text", text: { body: text, preview_url: false } }),
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) throw new Error("graph " + res.status + " " + ((body && body.error && body.error.message) || ""));

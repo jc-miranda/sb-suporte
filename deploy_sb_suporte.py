@@ -4,7 +4,7 @@ sys.path.insert(0, "/home/hatch/workspace/small-school-big-english/pypkg")
 from blake3 import blake3
 import brotli
 PROJECT="sb-suporte"; ROOT=pathlib.Path("/home/hatch/workspace/sb-suporte")
-ASSETS=[("/index.html","text/html; charset=utf-8"),("/supabase.min.js","application/javascript; charset=utf-8"),("/manifest.webmanifest","application/manifest+json"),("/sw.js","application/javascript; charset=utf-8"),("/icon-192.png","image/png"),("/icon-512.png","image/png"),("/icon-maskable-512.png","image/png")]
+ASSETS=[("/index.html","text/html; charset=utf-8"),("/supabase.min.js","application/javascript; charset=utf-8"),("/manifest.webmanifest","application/manifest+json"),("/sw.js","application/javascript; charset=utf-8"),("/icon-192.png","image/png"),("/icon-512.png","image/png"),("/icon-maskable-512.png","image/png"),("/tudo-atendido.svg","image/svg+xml"),("/tudo-atendido-dark.svg","image/svg+xml"),("/icone.svg","image/svg+xml")]
 bundle=[]
 for path,ctype in ASSETS:
  data=(ROOT/path[1:]).read_bytes(); b64=base64.b64encode(data).decode(); ext=path.rsplit(".",1)[-1]
