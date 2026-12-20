@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="SB Suporte" />
 <link rel="manifest" href="/manifest.webmanifest" />
 <link rel="apple-touch-icon" href="/icon-192.png" />
+<link rel="icon" type="image/svg+xml" href="/icone.svg" />
 <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png" />
 <title>SB Suporte</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -71,7 +72,7 @@
   .loginCol{width:min(400px,100%);display:flex;flex-direction:column;align-items:center}
   .loginBrand{text-align:center}
   .loginBrand img{
-    width:118px;height:118px;object-fit:cover;border-radius:28px;display:block;margin:0 auto;
+    width:118px;height:118px;object-fit:contain;display:block;margin:0 auto;
     filter:drop-shadow(0 12px 26px rgba(124,58,237,.5));
   }
   .loginBrandName{
@@ -203,7 +204,7 @@
     display:flex;align-items:center;gap:16px;padding:10px clamp(14px,2.5vw,28px);min-height:68px;
   }
   .headerBrand{display:flex;align-items:center;gap:12px;min-width:0}
-  .headerBrand img{width:46px;height:46px;border-radius:13px;object-fit:cover;flex:none;box-shadow:0 6px 16px rgba(109,40,217,.35)}
+  .headerBrand img{width:46px;height:46px;object-fit:contain;flex:none;background:transparent;box-shadow:none;border:0;border-radius:0}
   .headerBrand .name{font-family:"Sora",sans-serif;font-weight:800;font-size:1.18rem;line-height:1.1;color:#241536;white-space:nowrap}
   .headerBrand .name span{color:var(--app-violet)}
   .headerBrand .tag{font-size:.74rem;color:var(--app-muted);line-height:1.25;white-space:nowrap}
@@ -795,10 +796,10 @@
     padding:46px 24px;text-align:center;color:#6b7280;
   }
   .empty{position:relative;overflow:hidden;min-height:348px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:38px 24px 40px;box-sizing:border-box;background:radial-gradient(420px 220px at 50% 0%,#ede9fe 0%,rgba(237,233,254,0) 70%),linear-gradient(180deg,#ffffff,#faf9ff);border-color:#ddd6fe}
-  .emptyArt{position:relative;width:min(560px,88%);height:176px;margin:0 auto 22px;flex:none}
+  .emptyArt{position:relative;width:min(520px,92%);margin:0 auto 10px;flex:none}.emptyArt img{display:block;width:100%;height:auto}
   .emptyArt:before{content:"";position:absolute;left:50%;top:44%;width:230px;height:230px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,#ede9fe 0%,rgba(237,233,254,0) 68%)}
   .emptyLine{position:absolute;z-index:3;left:0;right:0;bottom:24px;height:4px;border-radius:999px;background:linear-gradient(90deg,transparent,#c4b5fd 18%,#7c3aed 50%,#c4b5fd 82%,transparent)}
-  .emptyHyena{position:absolute;z-index:1;left:50%;bottom:6px;width:158px;height:158px;object-fit:cover;transform:translateX(-50%) rotate(-2deg);border-radius:50%;border:4px solid #d946ef;box-sizing:border-box;pointer-events:none;box-shadow:0 16px 34px rgba(76,29,149,.38)}
+  .emptyHyena{position:absolute;z-index:1;left:50%;bottom:24px;width:196px;height:182px;object-fit:contain;object-position:bottom center;transform:translateX(-50%);pointer-events:none}
   .emptyPaw{position:absolute;z-index:4;bottom:12px;width:42px;height:24px;border-radius:999px 999px 14px 14px;background:#7c3aed;box-shadow:inset 0 -5px 0 rgba(76,29,149,.35),0 6px 12px rgba(109,40,217,.25)}
   .emptyPaw:before,.emptyPaw:after{content:"";position:absolute;top:5px;width:3px;height:10px;border-radius:99px;background:rgba(255,255,255,.55)}
   .emptyPaw:before{left:14px}.emptyPaw:after{right:14px}
@@ -813,7 +814,7 @@
   .empty p{position:relative;z-index:1;margin:0;line-height:1.5;font-size:1.05rem;max-width:min(470px,92%);color:#6d6785}
   .emptyHint{position:relative;z-index:1;margin-top:18px;display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:#f5f3ff;border:1px solid #e9e2ff;color:#6d28d9;font-size:.86rem;font-weight:700;line-height:1.3;max-width:92%}
   .emptyHint:before{content:"";width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 4px rgba(34,197,94,.16);flex:none}
-  @media(max-width:640px){.empty{min-height:326px;padding:32px 18px 34px}.emptyArt{height:158px;margin-bottom:14px}.emptyHyena{width:146px;height:146px}.empty h3{font-size:1.45rem}.empty p{font-size:1rem}}
+  @media(max-width:640px){.empty{min-height:326px;padding:32px 18px 34px}.emptyArt{margin-bottom:8px}.empty h3{font-size:1.45rem}.empty p{font-size:1rem}}
   @media(prefers-reduced-motion:no-preference){.emptyBubble{animation:emptyFloat 3.2s ease-in-out infinite}@keyframes emptyFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}}
   .errorBox{border-color:#f9a8d4;color:#be185d;background:#fff1f7;margin-bottom:14px}
 
@@ -982,6 +983,7 @@
   html[data-theme="dark"] .empty h3{color:#f3efff}
   html[data-theme="dark"] .empty p{color:#bdb0dc}
   html[data-theme="dark"] .emptyArt:before{background:radial-gradient(circle,rgba(124,58,237,.34) 0%,rgba(124,58,237,0) 68%)}
+  html[data-theme="dark"] .emptyArt img{content:url("/tudo-atendido-dark.svg")}
   html[data-theme="dark"] .emptyLine{background:linear-gradient(90deg,transparent,#5b3ea8 18%,#a78bfa 50%,#5b3ea8 82%,transparent)}
   html[data-theme="dark"] .emptyPaw{background:#8b5cf6;box-shadow:inset 0 -5px 0 rgba(46,26,94,.55),0 6px 12px rgba(0,0,0,.3)}
   html[data-theme="dark"] .emptyBubble{background:#2e1a5e;border-color:#4c2f8f;box-shadow:0 10px 22px rgba(0,0,0,.3)}
@@ -1132,7 +1134,7 @@
 <section id="loginView" class="loginWrap">
   <div class="loginCol">
     <div class="loginBrand">
-      <img src="/icon-512.png" alt="Logo do SB Suporte: hiena roxa estilo street" />
+      <img src="/icone.svg" alt="Logo do SB Suporte: hiena roxa com headset" />
       <div class="loginBrandName">SB <span>SUPORTE</span></div>
     </div>
     <form class="loginCard" id="loginForm">
@@ -1354,7 +1356,7 @@
 <div id="appView" class="app hidden">
   <header class="appHeader">
     <div class="headerBrand">
-      <img src="/icon-512.png" alt="Logo do SB Suporte: hiena roxa estilo street" />
+      <img src="/icone.svg" alt="Logo do SB Suporte: hiena roxa com headset" />
       <div>
         <div class="name">SB <span>SUPORTE</span></div>
         <div class="tag">Central de atendimento · SB Idiomas</div>
@@ -2323,6 +2325,9 @@
         view = "chamados"; filter = "em_andamento";
       }
       show("app");
+      /* Desenha já na entrada (cartões, filtros e "Carregando a fila…"):
+         sem isto, enquanto a fila não chega o Dashboard fica em branco. */
+      render();
       fetchDisplayName();
       loadQueues(true);
       if (staleLock) lockScreen();
@@ -3109,6 +3114,10 @@
       var rows = byPhone[phone].filter(function(t){ return !isEventRow(t); }).slice().sort(function(a,b){
         return new Date(b.created_at) - new Date(a.created_at);
       });
+      /* Telefone só com linha de evento (ex.: finalização registrada sem
+         conversa): não é uma conversa. Sem esta guarda, latest fica
+         undefined, ticketItem quebra e o Dashboard inteiro fica em branco. */
+      if (!rows.length) return null;
       var latest = rows[0];
       var hasNew = rows.some(function(r){ return r.direction !== "out" && ticketStatusKey(r.status)==="novo" && !r.audited && !r.bot_handled; });
       var hasOpen = rows.some(function(r){ return ticketStatusKey(r.status)==="em_atendimento"; });
@@ -3139,7 +3148,7 @@
         return [r.name, r.contact, r.message, r.assignee, r.quoted_text].join(" ");
       }).join(" ") + " whatsapp conversa";
       return it;
-    });
+    }).filter(function(it){ return !!it; });
   }
   function ticketItems(list){
     var rest = list.filter(function(t){ return !isWhatsAppTicket(t); });
@@ -3322,7 +3331,7 @@
     wireActions(box);
   }
   function emptyState(title, text, hint){
-    return '<div class="empty"><div class="emptyArt" aria-hidden="true"><img class="emptyHyena" src="/icon-512.png" alt="" /><span class="emptyBubble"><i></i><i></i><i></i></span><span class="emptyLine"></span><span class="emptyPaw left"></span><span class="emptyPaw right"></span></div><h3><span>'+esc(title)+'</span><span class="emptyCheck" aria-hidden="true">\u2713</span></h3><p>'+esc(text)+'</p>'+(hint?'<span class="emptyHint">'+esc(hint)+"</span>":"")+"</div>";
+    return '<div class="empty"><div class="emptyArt" aria-hidden="true"><img src="/tudo-atendido.svg" alt="" /></div><h3><span>'+esc(title)+'</span><span class="emptyCheck" aria-hidden="true">\u2713</span></h3><p>'+esc(text)+'</p>'+(hint?'<span class="emptyHint">'+esc(hint)+"</span>":"")+"</div>";
   }
   function emptyFor(){
     if (search) return emptyState("Nada encontrado", "Nada bate com a busca. Limpe a busca para ver a fila toda.", "A fila continua aqui, só está filtrada");
