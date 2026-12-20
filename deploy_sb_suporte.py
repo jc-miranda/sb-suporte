@@ -1,9 +1,17 @@
-import base64, json, subprocess, sys, pathlib, math, re
-sys.path.insert(0, "/home/hatch/workspace/small-school-big-english/blake3pkg")
-sys.path.insert(0, "/home/hatch/workspace/small-school-big-english/pypkg")
+import base64, json, os, shutil, subprocess, sys, pathlib, math, re
+ROOT = pathlib.Path(__file__).resolve().parent
+for _p in [*os.environ.get("SB_EXTRA_PKGS", "").split(os.pathsep),
+           str(ROOT / "blake3pkg"), str(ROOT / "pypkg"),
+           str(ROOT.parent / "small-school-big-english" / "blake3pkg"),
+           str(ROOT.parent / "small-school-big-english" / "pypkg")]:
+    if _p and pathlib.Path(_p).is_dir() and _p not in sys.path:
+        sys.path.insert(0, _p)
 from blake3 import blake3
 import brotli
-PROJECT="sb-suporte"; ROOT=pathlib.Path("/home/hatch/workspace/sb-suporte")
+CF_BIN = os.environ.get("CLOUDFLARE_BIN") or shutil.which("cloudflare") or ("/opt/hatch/bin/cloudflare" if os.path.exists("/opt/hatch/bin/cloudflare") else "")
+if not CF_BIN:
+    sys.exit("Defina CLOUDFLARE_BIN com o caminho do CLI cloudflare (ex.: /opt/hatch/bin/cloudflare).")
+PROJECT="sb-suporte"
 ASSETS=[("/index.html","text/html; charset=utf-8"),("/supabase.min.js","application/javascript; charset=utf-8"),("/manifest.webmanifest","application/manifest+json"),("/sw.js","application/javascript; charset=utf-8"),("/icon-192.png","image/png"),("/icon-512.png","image/png"),("/icon-maskable-512.png","image/png"),("/tudo-atendido.svg","image/svg+xml"),("/tudo-atendido-dark.svg","image/svg+xml"),("/icone.svg","image/svg+xml")]
 bundle=[]
 for path,ctype in ASSETS:
@@ -18,7 +26,7 @@ for i in range(0,len(gz),256):
 enc=''.join(parts); chunks=[enc[i:i+80000] for i in range(0,len(enc),80000)]
 print("assets",[(a["path"],a["hash"]) for a in bundle],"brotli",len(gz),"chunks",len(chunks))
 def cf(code):
- o=subprocess.run(["/opt/hatch/bin/cloudflare","execute","--arguments-json",json.dumps({"code":code})],capture_output=True,text=True,timeout=300)
+ o=subprocess.run([CF_BIN,"execute","--arguments-json",json.dumps({"code":code})],capture_output=True,text=True,timeout=300)
  print(o.stdout[-2000:]);
  if o.stderr: print(o.stderr[-500:],file=sys.stderr)
  return o.stdout

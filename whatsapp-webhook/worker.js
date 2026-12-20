@@ -43,7 +43,7 @@ const RL=new Map();
 function rateLimited(key,limit,windowMs){const now=Date.now();let a=(RL.get(key)||[]).filter(t=>now-t<windowMs);a.push(now);RL.set(key,a);if(RL.size>5000)RL.clear();return a.length>limit}
 function sec(res){const h=new Headers(res.headers);for(const[k,v]of Object.entries(SEC_HEADERS))h.set(k,v);return new Response(res.body,{status:res.status,headers:h})}
 async function readJsonLimited(request,max){const len=Number(request.headers.get("content-length")||0);if(len>max)throw new Error("too_large");const t=await request.text();if(t.length>max)throw new Error("too_large");return JSON.parse(t)}
-async function validMetaSignature(request,env,raw){if(!env.META_APP_SECRET)return true;const sig=request.headers.get("x-hub-signature-256")||"";if(!sig.startsWith("sha256="))return false;const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.META_APP_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(raw));const hex=[...new Uint8Array(mac)].map(b=>b.toString(16).padStart(2,"0")).join("");const exp="sha256="+hex;if(exp.length!==sig.length)return false;let d=0;for(let i=0;i<exp.length;i++)d|=exp.charCodeAt(i)^sig.charCodeAt(i);return d===0}
+async function validMetaSignature(request,env,raw){if(!env.META_APP_SECRET)return false;const sig=request.headers.get("x-hub-signature-256")||"";if(!sig.startsWith("sha256="))return false;const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(env.META_APP_SECRET),{name:"HMAC",hash:"SHA-256"},false,["sign"]);const mac=await crypto.subtle.sign("HMAC",key,new TextEncoder().encode(raw));const hex=[...new Uint8Array(mac)].map(b=>b.toString(16).padStart(2,"0")).join("");const exp="sha256="+hex;if(exp.length!==sig.length)return false;let d=0;for(let i=0;i<exp.length;i++)d|=exp.charCodeAt(i)^sig.charCodeAt(i);return d===0}
 
 /* ---------- Alertas de seguranca (sem servico externo) ----------
    Cada evento suspeito vira: (1) log estruturado JSON no log do Worker
@@ -152,8 +152,8 @@ export default {
     try {
       const raw=await request.text();
       if(raw.length>262144){recordSecurity(ctx,env,"webhook_payload_too_large",{ip,path:url.pathname,method:request.method,size:raw.length});return sec(new Response("Payload Too Large",{status:413}))}
-      if(!env.META_APP_SECRET)recordSecurity(ctx,env,"webhook_secret_missing",{ip,path:url.pathname,method:request.method});
-      else if(!(await validMetaSignature(request,env,raw))){recordSecurity(ctx,env,"webhook_bad_signature",{ip,path:url.pathname,method:request.method});return sec(new Response("Forbidden",{status:403}))}
+      if(!env.META_APP_SECRET){recordSecurity(ctx,env,"webhook_secret_missing",{ip,path:url.pathname,method:request.method});return sec(new Response("Webhook sem assinatura configurada",{status:503}))}
+      if(!(await validMetaSignature(request,env,raw))){recordSecurity(ctx,env,"webhook_bad_signature",{ip,path:url.pathname,method:request.method});return sec(new Response("Forbidden",{status:403}))}
       payload=JSON.parse(raw);
     } catch {
       recordSecurity(ctx,env,"webhook_bad_json",{ip,path:url.pathname,method:request.method});

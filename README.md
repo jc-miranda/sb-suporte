@@ -4,6 +4,8 @@ Central de atendimento da SB Idiomas (separada da escola): https://sb-suporte.pa
 
 - `index.html` — central inteira (login só para contas `nome.suporte@sbidiomas.edu.br`, Dashboard, Cadastros, Conversas, Meus atendimentos, Agente).
 - `deploy_sb_suporte.py` — publica no Cloudflare Pages.
+- Deploy: usa a pasta do repositório e o CLI Cloudflare de `CLOUDFLARE_BIN` (ou `cloudflare` no PATH).
+- O webhook exige o secret `META_APP_SECRET`; sem ele, POSTs recebem 503 (falha fechada).
 - `whatsapp-webhook/worker.js` — Cloudflare Worker `sb-suporte-whatsapp`: recebe mensagens da API oficial do WhatsApp (Meta), grava na fila, envia respostas/apresentação/avaliação e roda o Robô SB (desligado por padrão).
 - `whatsapp-webhook/README.md` — como a ponte funciona e o que falta (secret `WHATSAPP_TOKEN`).
 - `ADD-*.md` — especificações das funcionalidades (assumir com apresentação, finalizar com avaliação/auditado, robô de menu, lista estilo ORCPRO, perfil, seção Agente).

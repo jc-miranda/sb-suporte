@@ -37,7 +37,7 @@ como chamado novo, categoria whatsapp. Responder é dentro do SB Suporte via API
     secret `WHATSAPP_TOKEN` do Worker. **Sem esse secret, responde 503
     "Token do WhatsApp ainda não configurado..."**. Secret configurado em
     2026-12-19 (token permanente de system user "Escola SB"; nunca colar token no chat).
-    Falta ainda o secret `META_APP_SECRET` (assinatura do webhook).
+    O secret `META_APP_SECRET` (assinatura do webhook) é obrigatório: sem ele o POST do webhook responde 503 (falha fechada).
   - Sucesso grava a saída em `support_tickets` via RPC `insert_whatsapp_outgoing`
     (`direction='out'`, `status='em_atendimento'`, assignee = atendente).
 - Banco: coluna `support_tickets.direction` (`in`/`out`, padrão `in`);
