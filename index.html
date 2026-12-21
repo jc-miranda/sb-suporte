@@ -1180,7 +1180,21 @@ html[data-theme="light"] .sidebar,html[data-theme="light"] .topbar,html[data-the
 html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navItem.active,html[data-theme="light"] .filterBtn.active{background:#ede9fe!important;color:#4c1d95!important;box-shadow:inset 3px 0 0 #6d28d9!important}
 .btnPrimary,.primaryBtn{background:#6d28d9!important;background-image:none!important;box-shadow:none!important}
 .badgeWhats,.whatsBadge{background:#e7f6ec!important;color:#128c4a!important}
-</style></head>
+</style>
+<style id="unslop-2-suporte">
+/* UNSLOP 2: ORCPRO calmo, roxo/lavanda/branco */
+button{box-shadow:none!important}
+.card{border-radius:12px!important;box-shadow:0 1px 2px rgba(76,29,149,.06)!important}
+.queue{gap:8px!important}
+.chatCard,.chatHead,.chatComposer{box-shadow:none!important;background-image:none!important}
+.pill,.badge,.tag{box-shadow:none!important}
+.attachIcon{background:#ede9fe!important;background-image:none!important;color:#6d28d9!important;border:1px solid #ddd6fe}
+.sidebar button,.navItem{border-radius:10px!important}
+input,select,textarea{border-color:#ddd6fe!important;border-radius:10px!important}
+html[data-theme="light"] .chatHead,html[data-theme="light"] .chatComposer{background:#fff!important}
+html[data-theme="light"] .card{background:#fff!important;border:1px solid #e3dcf5!important}
+</style>
+</head>
 <body>
 
 <!-- ===== LOGIN ===== -->
@@ -1549,9 +1563,9 @@ html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navIte
               <div class="infoRow"><span class="k">Último acesso</span><span class="v" id="infoUltimo">—</span></div>
             </div>
             <div class="quickGrid">
-              <button class="quickBtn" type="button" id="qaSenha">🔑 Alterar senha</button>
-              <button class="quickBtn" type="button" id="qaEquipe">👥 Gerenciar equipe</button>
-              <button class="quickBtn" type="button" id="qaEmpresa">🏫 Dados da empresa</button>
+              <button class="quickBtn" type="button" id="qaSenha">Alterar senha</button>
+              <button class="quickBtn" type="button" id="qaEquipe">Gerenciar equipe</button>
+              <button class="quickBtn" type="button" id="qaEmpresa">Dados da empresa</button>
               <button class="quickBtn sair" type="button" id="qaSair">↩ Sair</button>
             </div>
           </section>
@@ -1716,7 +1730,7 @@ html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navIte
     </div>
     <div class="senhaFoot">
       <button class="btn senhaCancel" id="senhaCancel" type="button">Cancelar</button>
-      <button class="btn solid" id="senhaSave" type="submit">🔒 Alterar</button>
+      <button class="btn solid" id="senhaSave" type="submit">Alterar</button>
     </div>
   </form>
 </div>
@@ -1788,8 +1802,8 @@ html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navIte
       <span class="attachWrap">
         <button class="attachBtn" id="chatAttachBtn" type="button" aria-label="Anexar arquivo" aria-haspopup="menu" aria-expanded="false" title="Anexar">＋</button>
         <span class="attachMenu hidden" id="chatAttachMenu" role="menu" aria-label="Anexar">
-          <button class="attachOption" type="button" role="menuitem" data-attach-input="chatDocInput"><span class="attachIcon doc">📄</span><span>Documento<small>PDF, Word, planilha, texto ou ZIP</small></span></button>
-          <button class="attachOption" type="button" role="menuitem" data-attach-input="chatMediaInput"><span class="attachIcon media">🖼️</span><span>Fotos e vídeos<small>Imagem ou vídeo da galeria</small></span></button>
+          <button class="attachOption" type="button" role="menuitem" data-attach-input="chatDocInput"><span class="attachIcon doc" aria-hidden="true">▤</span><span>Documento<small>PDF, Word, planilha, texto ou ZIP</small></span></button>
+          <button class="attachOption" type="button" role="menuitem" data-attach-input="chatMediaInput"><span class="attachIcon media" aria-hidden="true">▦</span><span>Fotos e vídeos<small>Imagem ou vídeo da galeria</small></span></button>
         </span>
       </span>
       <input id="chatDocInput" type="file" class="hidden" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,.zip" aria-label="Escolher documento" />
@@ -2899,7 +2913,7 @@ html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navIte
       else
         senhaError("Não consegui alterar a senha agora. Tente de novo em instantes.");
     }).then(function(){
-      btn.disabled = false; btn.textContent = "🔒 Alterar";
+      btn.disabled = false; btn.textContent = "Alterar";
     });
   });
 
@@ -3406,7 +3420,7 @@ html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navIte
       : it.audited ? '<span class="pill audited">Auditada</span>'
       : '<span class="pill mint">Finalizada</span>';
     if (it.rating) pill += '<span class="pill rating">Satisfação: ' + esc(ratingLabel(it.rating)) + '</span>';
-    if (it.bot) pill += '<span class="pill agent">🤖 Agente</span>';
+    if (it.bot) pill += '<span class="pill agent">Agente</span>';
     var respFoto = (it.assignee && it.assignee !== "Robô SB") ? photoFor(it.assignee) : "";
     var resp = (it.assignee && it.assignee !== "Robô SB")
       ? '<span class="respSeal">' + (respFoto
@@ -3414,7 +3428,7 @@ html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navIte
           : '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.3" r="4.1"/><path d="M3.2 21c.5-4.9 4.1-7.8 8.8-7.8s8.3 2.9 8.8 7.8Z"/></svg>') +
         esc(String(it.assignee).trim().split(/\s+/)[0]) + "</span>"
       : it.bot && it.cat === "em_atendimento"
-        ? '<span class="respSeal" style="background:rgba(124,58,237,.12);color:#6d28d9">🤖 Agente</span>'
+        ? '<span class="respSeal" style="background:rgba(124,58,237,.12);color:#6d28d9">Agente</span>'
         : it.cat === "finalizada"
           ? '<span class="respDot"></span><span class="respName">Atendido pela equipe</span>'
           : '<span class="respDot none"></span>Sem responsável';
@@ -3449,7 +3463,7 @@ html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navIte
           (it.wasFinished ? '<button type="button" class="btn" data-act="audit" data-phone="'+esc(it.whatsappPhone)+'">' + ICO_CHECK + 'Auditado</button>' : "");
       if (it.cat === "em_atendimento")
         return openBtn + (it.bot ? '<button type="button" class="btn solid" data-act="assume" data-id="'+esc(it.id)+'" data-phone="'+esc(it.whatsappPhone)+'" data-name="'+esc(it.name)+'">' + ICO_PERSON + 'Assumir</button>' : "") + '<button type="button" class="btn done" data-act="resolve" data-id="'+esc(it.id)+'" data-phone="'+esc(it.whatsappPhone)+'">' + ICO_CHECK + 'Finalizar sem mensagem</button>' +
-          '<button type="button" class="btn done" data-act="resolve-rating" data-phone="'+esc(it.whatsappPhone)+'" data-name="'+esc(it.name)+'">★ Finalizar com pesquisa</button>' +
+          '<button type="button" class="btn done" data-act="resolve-rating" data-phone="'+esc(it.whatsappPhone)+'" data-name="'+esc(it.name)+'">Finalizar com pesquisa</button>' +
           '<button type="button" class="btn" data-act="back-new" data-id="'+esc(it.id)+'" data-phone="'+esc(it.whatsappPhone)+'">' + ICO_UNDO + 'Voltar para aguardando</button>';
       return openBtn + '<button type="button" class="btn" data-act="reopen-ticket" data-id="'+esc(it.id)+'" data-phone="'+esc(it.whatsappPhone)+'">' + ICO_UNDO + 'Reabrir chamado</button>';
     }
@@ -3678,7 +3692,7 @@ html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navIte
       .eq("contact", phone).eq("category","whatsapp").neq("direction","system").then(function(r){
         if (r.error) throw r.error;
         logEvent(phone, chatName, "agent_reactivated", "Agente reativado por " + myName + " — Robô SB volta a responder");
-        toast("Agente reativado 🤖 — o Robô SB responde na próxima mensagem.");
+        toast("Agente reativado. O Robô SB responde na próxima mensagem.");
         toggleChatMenu(false); return loadQueues(false);
       }).catch(function(err){ toast("Não consegui reativar o agente agora. (" + String(err && err.message || "") + ")"); });
   }
@@ -4140,7 +4154,7 @@ html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navIte
     if (waiting){
       /* faixa amarela com Aceitar conversa substitui Assumir + compositor */
     } else if (botOnly){
-      html += '<span class="pill audited">🤖 Robô SB atendendo</span>' +
+      html += '<span class="pill audited">Robô SB atendendo</span>' +
         '<button type="button" class="btn solid" data-chat-act="assume">' + ICO_PERSON + 'Assumir</button>';
     }
     box.innerHTML = html;
