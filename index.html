@@ -1282,7 +1282,7 @@ html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="da
       </button>
       <button type="button" data-doc="lgpd">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M12 2.6 20 5.4v6.1c0 5-3.4 8.3-8 9.9-4.6-1.6-8-4.9-8-9.9V5.4Z M10.9 15.9 7.6 12.6l1.5-1.5 1.8 1.8 4-4.2 1.5 1.4Z"/></svg>
-        LGPD
+        Política de privacidade
       </button>
     </div>
     <p class="loginVersion">Central de atendimento · SB Idiomas</p>
@@ -4640,6 +4640,35 @@ html.a11y-contrast ::placeholder{color:#ddd!important;opacity:1}
  }
  sync();
 })();
+</script>
+
+<style id="tiktok-pacote-leve">
+body{font-variant-numeric:tabular-nums}
+table,.ticketNum,.protocolo,.hora,.horario,.statNum,.kpiNum,.count{font-variant-numeric:tabular-nums}
+h1 em,h2 em,h3 em,h1 i,h2 i,h3 i{font-style:normal}
+.loginCard{border-radius:18px;box-shadow:0 8px 24px rgba(76,29,149,.10)}
+.loginCard .sub{display:none}
+.loginCard h1{margin-bottom:18px;letter-spacing:-.02em}
+.loginSeals{margin-top:14px;gap:6px}
+.loginSeals button{border-radius:999px}
+.loginVersion{display:none}
+.btnPrimary{background-image:none!important}
+button svg{width:18px;height:18px;flex:none}
+button{transition:transform .12s ease,background-color .15s ease,border-color .15s ease}
+button:active{transform:scale(.98)}
+.card,.panel,.ticketCard{border-radius:16px}
+.card .card,.panel .panel{border-radius:10px}
+.lastUsedBadge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#dcfce7;color:#166534;font-size:11px;font-weight:800;vertical-align:middle}
+@media(prefers-reduced-motion:reduce){button{transition:none}button:active{transform:none}}
+</style>
+<script>
+(function(){try{
+ var KEY="sb-last-login-method";
+ var form=document.getElementById("loginForm");
+ if(form)form.addEventListener("submit",function(){localStorage.setItem(KEY,"email")});
+ if(localStorage.getItem(KEY)==="email"){var h=document.querySelector(".loginCard h1");
+  if(h&&!h.querySelector(".lastUsedBadge")){var s=document.createElement("span");s.className="lastUsedBadge";s.textContent="Último usado";h.appendChild(s)}}
+}catch(e){}})();
 </script>
 </body>
 </html>
