@@ -1160,7 +1160,27 @@
   }
 
 </style>
-</head>
+
+<style id="unslop-preview">
+/* UNSLOP: mantém roxo/lavanda/branco; reduz excesso */
+:root{--un-ink:#2b1055;--un-purple:#6d28d9;--un-deep:#4c1d95;--un-lav:#ede9fe;--un-lav2:#ddd6fe;--un-white:#ffffff;--un-line:#e3dcf5;--un-pink:#e75480}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif!important;letter-spacing:-.01em}
+h1,h2,h3{letter-spacing:-.03em;text-wrap:balance}
+p,li{line-height:1.55}
+button{transition:background-color .16s ease,border-color .16s ease,transform .16s ease!important}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #a78bfa!important;outline-offset:2px}
+.card,.panel,.box,.modal,.sheet,.drawer,.queueCard,.ticketCard{box-shadow:0 1px 3px rgba(76,29,149,.08)!important;border-radius:14px!important}
+input,select,textarea{border-radius:10px!important;box-shadow:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+<style id="unslop-suporte">
+html[data-theme="light"] body{background:#f5f2ff!important;color:#2b1055!important}
+html[data-theme="light"] .sidebar,html[data-theme="light"] .topbar,html[data-theme="light"] .card,html[data-theme="light"] .panel{background:#fff!important;background-image:none!important;border-color:#e3dcf5!important}
+html[data-theme="light"] .sidebar button.active,html[data-theme="light"] .navItem.active,html[data-theme="light"] .filterBtn.active{background:#ede9fe!important;color:#4c1d95!important;box-shadow:inset 3px 0 0 #6d28d9!important}
+.btnPrimary,.primaryBtn{background:#6d28d9!important;background-image:none!important;box-shadow:none!important}
+.badgeWhats,.whatsBadge{background:#e7f6ec!important;color:#128c4a!important}
+</style></head>
 <body>
 
 <!-- ===== LOGIN ===== -->
